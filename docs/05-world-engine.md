@@ -12,3 +12,4 @@ snapshot{world_id,server_time,revision,cursor,characters,events} 为授权投影
 Web 可优先 SSE（限连接时长、重连、Last-Event-ID）或2–5s轮询；MCP Apps 默认通过宿主 tools/call 拉增量（5s起，P0验证后台频率/宿主限制），失败退避并展示 stale，暂停隐藏页，不承诺宿主持续可见；无推送能力则用户主动刷新。传输中断≠世界停止。UI仅插值，不编造服务器行为；手动动作确认后立即刷新。
 ## 部署和可观测性
 环境 dev/test/prod 隔离；当前仅静态入口，公共构建目录限定 public/，禁止将 docs/spec/.env 上传为静态文件。未来使用明确函数路由与发布白名单。请求日志 correlation_id、动作ID、origin、状态、延迟、预算；无凭证、私聊内容。健康接口只报告服务可用性，不暴露数据库 host/密钥。告警：scheduler lag、死信、预算对账差异、失败率。
+角色与事件对外并发版本统一为 version；world snapshot 的 revision 是世界投影版本，不与角色 version 混用。

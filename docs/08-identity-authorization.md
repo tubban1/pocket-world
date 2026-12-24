@@ -1,10 +1,21 @@
-﻿# 匿名与授权 v0.2
-访客无需OAuth；预览不写数据库，首次有效动作创建随机访客ID与256位随机能力凭证，数据库仅保存哈希，7天绝对期限。Web 使用 Secure HttpOnly SameSite cookie，写入检查Origin/CSRF。公开邀请ID仅允许查看及申请加入，不能控制角色。匿名会话仅控制自身角色；不以IP、MCP session ID或模型自报身份授权。
-MCP 匿名方案A：宿主UI安全保存短期能力凭证并通过受控工具调用传递；不得进入模型可见文本、日志或分享链接。若宿主不能保证隔离，方案B：匿名只读/无持久化演示，持久化写入通过Web入口；必须明确限制，不能冒充完整匿名MCP体验。
-OAuth时机：永久保存、跨设备、付费AI。采用授权码+PKCE S256，验证issuer/audience/expiry/scope，资源元数据与授权服务器发现按实际MCP规范实现。scope game:read game:write game:claim ai:manage；账户认领同时验证访客控制权及账户授权，事务内转移并撤销旧凭证。禁止隐式合并。
-技术探针：匿名initialize/list/call；两个隔离访客越权拒绝；UI凭证是否进入模型上下文；混合公开与受保护工具是否触发正确OAuth；PKCE、过期、错误audience、撤销、并发认领；跨设备恢复。记录真实请求/脱敏回执与宿主版本。当前未实现，详见15。
+﻿# 08 匿名身份及渐进授权 v0.2
 
-创建访客前先用私有 channel bootstrap nonce 或 Web 安全 cookie 建立匿名请求作用域；同一客户端的创建幂等键在此作用域内唯一，绝不允许凭公开幂等键查询别人的 creation receipt 或恢复控制凭证。MCP私有通道安全未证实时禁用该宿主写入，不把凭证放明文模型结果。认领码由已验证的私有会话流程生成，不通过普通公开读工具返回。
+## 生命周期
+PREVIEW：不创建持久角色，只读公开内容/本地虚构预览，必要技术日志最少化。GUEST：用户主动开始/加入共享事件 → persistent guest session +角色（默认7天TTL；明确告知保存期，不等于不保存）。RULE在有效期内；访客可随时删除；长期离线托管/付费须账户。ACCOUNT：OAuth登录后凭独立认领码并验证原访客控制权，事务迁移角色及历史，guest capability失效，跨设备查询本人角色。不允许同一角色有两种 owner。
+公开分享凭证（高熵 random ID，event deadline/可撤销）仅允许读取和请求参加；不是所有权。guest capability 256-bit CSPRNG、服务端 hash/HMAC存储，限定角色/权限、短期访问凭证≤30分钟、会话7天、轮换/撤销；查询不得靠 guessable character_id。Web 用 Secure HttpOnly SameSite cookie、CSRF token+Origin校验，OAuth配合 state/PKCE；token 不写URL、日志和分析事件。角色创建、分享、认领都不公开控制密钥。首次 OAuth 仅永久保存、跨设备恢复、AI付费授权或账户管理；不在打开工具即触发。
 
-## 探针实施记录模板
-每条记录包含 probe_id、host/version、commit、environment、request/response脱敏摘要、expected、actual、status、evidence。T01 无OAuth初始化与公开工具；T02 匿名创建及第二访客隔离；T03 私密参数/回执是否进入模型、日志、工具历史；T04 公开与OAuth工具混合发现；T05 PKCE与token audience/expiry；T06 一次性claim_code绑定角色及访客、短期有效、原子消费；T07 撤销与跨设备恢复。T03失败必须关闭该宿主匿名写入，不得以普通工具参数绕过。所有T01–T07尚未执行。
+## MCP 宿主适配（P0 blocker）
+OpenAI 官方当前说明工具 noauth 与 oauth2 可混合声明，OAuth 触发需 tool securitySchemes、protected resource metadata、运行时 challenge；MCP HTTP 授权规范使用资源服务器/授权服务器标准流程。参考：
+- https://developers.openai.com/plugins/build/auth
+- https://developers.openai.com/plugins/build/chatgpt-ui
+- https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+规范支持不等于 Pocket World 已通过实际运行。
+方案 A（优先）：注册 guest 创建/操作 noauth 或 optional OAuth；通过真实宿主验证 guest capability 只在 UI 私有工具结果通道进入受控组件内存、UI专用工具参数不向模型或历史暴露。不得仅凭 MCP session ID、用户自报ID、widget state、宿主 metadata 当认证。若组件热重载/切对话后没有安全恢复能力，匿名浏览可继续但要求在 Web 安全会话恢复，或明确重新开始；不可假装登录态保留。
+方案 B：支持安全专用凭据注入的外部 MCP 客户端使用 scoped capability（非OAuth）；未验证的 headless宿主仅可匿名 public preview/invitation +打开 Web 加入，不能安全编辑匿名角色。Agent-first 的完整匿名写路径是 P0 发布门槛，未通过必须明确限制，而非将 capability 作为普通模型文本或让模型保存密码。
+OAuth：按实际 SDK 规格发布 protected resource metadata 和 authorization server metadata；授权码+PKCE S256，精确 redirect URI，验证 issuer/audience/resource/scopes/expiry/signature、撤销；token不透传给下游。工具 OAuth scope player:read、player:write、player:claim、ai:manage，最小授权，私有对象仍二次 ownership 判断。OAuth完成后不自动付费或切AI。
+认领：Web 已登录且持有访客Cookie，或经已证实的私有通道生成一次性认领码(5分钟，hash，绑定角色/会话)；兑换需要 OAuth access token 与未用码，锁guest/character、验证有效性、写owner、撤销所有guest token、消费码；重复同账号同幂等键返回同一结果，其他人失败。认领码不出现在公开链接、不由模型文本传递；跨设备恢复通过 OAuth 查询已认领角色。P0验证取消登录、授权不足、不匹配 audience、token 过期、重放、A/B隔离和删除后凭证失效。
+
+## 数据删除
+guest expiry 到期拒绝 mutation、暂停调度，24h内删除私有角色/记忆/会话/未用邀请；共同故事保留最少匿名化结果，将删除角色匿名标记，撤回其公开身份；账号删除同理，必要的支付审计独立按合规策略处理。客户端提供期限、删除/撤回、拒绝分享选项。所有保存/公开范围必须有明确提示。详细探针和真实结果见15。
+
+创建访客前先用私有channel bootstrap nonce或Web安全cookie建立匿名请求作用域；创建幂等键仅在该作用域唯一，禁止凭公开幂等键检索他人回执。认领码从已验证的私有会话流程生成，不通过普通公开读工具返回。探针记录模板：probe_id、host/version、commit、environment、脱敏请求/响应摘要、expected、actual、status、evidence；唯一编号以15为准。

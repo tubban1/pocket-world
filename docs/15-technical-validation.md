@@ -44,3 +44,6 @@
 
 ## 追加实测
 生产 /docs/01-product-vision.md GET 返回404，静态文档泄露修复复测通过。GitHub仓库已公开，公开源码与生产静态目录隔离是预期。/mcp GET仍为404（服务尚未实现）。Schema JSON可解析不代表MCP SDK兼容。
+
+## 设计结构复核
+真实 Windows NAS 执行 node scripts/check-design.mjs：PASS（29个工具名称唯一、根schema为object、授权声明、写入幂等字段、工具与文档覆盖、发布目录隔离）。此为静态结构测试，未运行真实MCP注册、JSON Schema实例测试或OAuth。当前GitHub实际可见性Public；生产域名的静态文件访问隔离不等于仓库私有，后续证据必须脱敏。
