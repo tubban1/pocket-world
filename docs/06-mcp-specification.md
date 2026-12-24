@@ -1,0 +1,2 @@
+﻿# MCP 契约
+统一/mcp，独立声明工具：create_guest_character、get_character、get_world_snapshot、list_events、move_character、interact、join_event、create_invitation、get_invitation、set_control_mode、claim_character、set_ai_budget、get_event_history。写入需要访客凭证或OAuth及幂等键；返回status/entity_id/version/event_cursor。错误区分unauthorized/conflict/expired/rate_limited/budget_exhausted。UI与工具结果关联，无UI宿主仍能玩。匿名与OAuth混合支持待验证。
