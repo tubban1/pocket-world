@@ -1,0 +1,871 @@
+﻿{
+  "version": "0.2",
+  "status": "draft",
+  "tools": [
+    {
+      "name": "create_guest_character",
+      "description": "Create anonymous character",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          },
+          "style": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "nickname",
+          "style",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_character",
+      "description": "Read authorized character",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "character_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_world_snapshot",
+      "description": "Read visible world",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "world_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "world_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_world_updates",
+      "description": "Read incremental changes",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "world_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "after_cursor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "world_id",
+          "after_cursor",
+          "limit"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_events",
+      "description": "List visible events",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "world_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "world_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "move_character",
+      "description": "Move to location",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "location_id": {
+            "type": "string",
+            "enum": [
+              "home",
+              "square",
+              "cafe",
+              "garden",
+              "woods"
+            ]
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "location_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "rest",
+      "description": "Execute rest",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gather",
+      "description": "Execute gather",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "craft",
+      "description": "Execute craft",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "cancel_action",
+      "description": "Execute cancel_action",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "talk",
+      "description": "Talk to character",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "target_id",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "offer_gift",
+      "description": "Offer item",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "target_id",
+          "item_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "accept_gift",
+      "description": "Accept gift",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "offer_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "start_event",
+      "description": "Start event",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "template_id": {
+            "enum": [
+              "E01",
+              "E02",
+              "E03"
+            ]
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "template_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "join_event",
+      "description": "Execute join_event",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event_version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "event_id",
+          "event_version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "leave_event",
+      "description": "Execute leave_event",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event_version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "event_id",
+          "event_version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "resolve_solo",
+      "description": "Execute resolve_solo",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event_version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "event_id",
+          "event_version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_invitation",
+      "description": "Execute create_invitation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event_version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "event_id",
+          "event_version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "submit_choice",
+      "description": "Submit choice",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "choice_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "event_id",
+          "event_version",
+          "choice_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_invitation",
+      "description": "Read public invitation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "public_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "public_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "revoke_invitation",
+      "description": "Revoke invitation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invitation_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "invitation_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_control_mode",
+      "description": "Change control",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mode": {
+            "enum": [
+              "MANUAL",
+              "RULE",
+              "AI"
+            ]
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "mode",
+          "paused"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "claim_character",
+      "description": "Claim guest character",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_ai_budget",
+      "description": "Set daily budget",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "daily_limit_micro_usd": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "character_id",
+          "idempotency_key",
+          "expected_version",
+          "control_epoch",
+          "daily_limit_micro_usd"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_event_history",
+      "description": "Read history",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "after_cursor": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "character_id",
+          "after_cursor"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
