@@ -153,7 +153,7 @@ form.first{width:100%;display:grid;gap:12px;color:var(--ink)}.ask{display:flex;a
 @keyframes lift{from{opacity:0;transform:translateY(18px)}}@keyframes rise{from{opacity:0;transform:translateY(14px)}}@keyframes slide{from{opacity:0;transform:translateX(36px)}}@keyframes drop{from{opacity:0;transform:translateY(34px) scale(.6)}}@keyframes name{from{opacity:0;letter-spacing:.22em;filter:blur(14px)}}
 
 @media (max-width:899px),(orientation:portrait){
-  .tool{min-width:44px;padding:5px 3px 3px}.world strong{font-size:20px}
+  .tool{min-width:44px;padding:5px 3px 3px}.world strong{font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ribbon{top:calc(var(--top) + 90px);left:var(--pad);right:var(--pad);translate:none;max-width:none}.ribbon.arena{min-width:0}
   .app .says{left:50%;bottom:auto;top:var(--top);max-width:calc(100% - 24px)}.app .rising,.app:not(.film):is(.v-landing,.v-egg,.v-share,.v-gone) .rising{left:50%;top:30%}.app:not(.film):is(.v-landing,.v-egg,.v-share,.v-gone) .rising{top:15%}.app:not(.film):is(.v-landing,.v-egg,.v-share,.v-gone) .rising span{display:none}.film .rising{top:46%!important}.ideas button:nth-child(2){display:none}.birth h1{font-size:min(clamp(54px,9vw,128px),calc((100vw - 44px)/var(--w)))}.rising i{width:104px;height:104px}
   .has-side .scrim{background:linear-gradient(to bottom,color-mix(in srgb,var(--deep) 60%,transparent),transparent 17%),linear-gradient(to top,color-mix(in srgb,var(--deep) 96%,transparent) 0%,color-mix(in srgb,var(--deep) 91%,transparent) 22%,color-mix(in srgb,var(--deep) 75%,transparent) 33%,color-mix(in srgb,var(--deep) 50%,transparent) 43%,color-mix(in srgb,var(--deep) 26%,transparent) 53%,color-mix(in srgb,var(--deep) 9%,transparent) 62%,color-mix(in srgb,var(--deep) 0%,transparent) 72%)}
@@ -165,7 +165,7 @@ form.first{width:100%;display:grid;gap:12px;color:var(--ink)}.ask{display:flex;a
   .film .birth{bottom:9vh}.sheet header{padding-inline:20px}.sheet-body{padding-inline:20px}.total{font-size:76px!important}
 }
 @media (max-width:420px){.wish-row .strong{margin-left:0;width:100%}.orb{min-width:40px}.pocket{gap:4px 5px}.ask{align-items:stretch;flex-direction:column;gap:10px;border:0;padding:0}.ask textarea{border-bottom:1.5px solid var(--glow)}.ask .do{width:100%}.vessel{padding:12px 14px}.land{border-radius:24px;padding:12px 14px}.dock.visit{white-space:normal}}
-@media (max-width:480px){.landing .ideas button:not(.ghost),.landing .watching{display:none}.landing h1{font-size:clamp(28px,9.4vw,40px)}.landing .page-body{gap:9px}}@media (max-width:360px){.mark i{display:none}}
+@media (max-width:480px){.landing .ideas button:not(.ghost),.landing .watching{display:none}.landing h1{font-size:clamp(28px,9.4vw,40px)}.landing .page-body{gap:9px}}@media (max-width:360px){.mark i{display:none}.world strong{font-size:17px}.tools{flex-shrink:0}.world{flex:1 1 0}}
 @media (max-height:700px) and (orientation:portrait){.birth{gap:6px}.birth h1{font-size:min(44px,calc((100vw - 44px)/var(--w)))}.birth .first,.birth .gifts .mut,.birth .soft{display:none}.birth .gifts{font-size:14.5px;line-height:1.35}.birth .row{flex-wrap:nowrap;gap:6px 12px}.birth .row .ghost:nth-of-type(3){display:none}.birth .row button{white-space:nowrap}.birth .row .strong{padding-inline:18px}}
 @media (max-width:420px){.birth .story{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}}
 @media (max-height:800px) and (orientation:landscape){.ideas button:nth-child(2){display:none}.page-body{gap:13px;padding-top:72px}}

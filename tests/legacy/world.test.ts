@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { REPEATS } from './repeats.ts';
+import { chat } from '../../src/legacy/app/acts.ts';
+import { Tx } from '../../src/legacy/app/store.ts';
 import { refused, town, type Town } from './harness.ts';
 
 let t: Town;
@@ -69,6 +71,23 @@ describe('a day in town', () => {
     refused(await a.call('talk_character', { target_character_id: b.id, message: 'see https://example.com' }), 'moderation_rejected');
     await b.ok('block_character', { target_character_id: a.id, blocked: true });
     refused(await a.call('talk_character', { target_character_id: b.id, message: 'Hello there.' }), 'forbidden');
+  });
+  it('a player and a neighbour who greet each other in the same instant have met once, not twice', async () => {
+    const p = await t.join(); await t.hush();
+    const row = async (id: string) => (await t.db.q('SELECT * FROM pw.characters WHERE id=$1', [id]))[0];
+    const [npc] = await t.db.q("SELECT id FROM pw.characters WHERE kind='NPC' LIMIT 1"); await t.db.q('UPDATE pw.characters SET location_id=(SELECT location_id FROM pw.characters WHERE id=$2), travel=NULL WHERE id=$1', [npc.id, p.id]);
+    const greet = async (from: string, to: string) => { const c = await row(from); return t.db.tx((q) => chat(new Tx(q, t.clock.at), c, to, 'Hello there.')); };
+    const bond = async () => (await t.db.q('SELECT affinity FROM pw.relationships WHERE a_id=least($1::uuid,$2::uuid) AND b_id=greatest($1::uuid,$2::uuid)', [p.id, npc.id]))[0].affinity;
+    await greet(p.id, npc.id); const start = await bond(); t.clock.at += 11 * 60_000;
+    // Hold what is between them until both have got as far as they can, then let go.
+    const both = await t.db.tx(async (q) => {
+      await q('SELECT 1 FROM pw.relationships WHERE a_id=least($1::uuid,$2::uuid) AND b_id=greatest($1::uuid,$2::uuid) FOR UPDATE', [p.id, npc.id]);
+      const going = [greet(p.id, npc.id), greet(npc.id, p.id)];
+      for (let k = 0; ; k++) { const [w] = await t.db.q("SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE '%relationships%' AND query LIKE $1", [`%${t.schema}%`]); if (w.n >= 2) break; if (k > 200) throw new Error('they never met'); await new Promise((r) => setTimeout(r, 20)); }
+      return { going };
+    });
+    await Promise.all(both.going); expect(await bond()).toBe(start + 1);
+    expect(await t.db.q('SELECT count(*)::int AS n FROM pw.memories WHERE character_id=$1 AND kind=$2', [p.id, 'chatted'])).toEqual([{ n: 2 }]);
   });
   it('gifts move exactly one item, only when accepted, and expire on their own', async () => {
     const a = await t.join(), b = await t.join(); await t.hush();

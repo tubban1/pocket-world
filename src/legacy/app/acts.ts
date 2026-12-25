@@ -115,7 +115,10 @@ export async function chat(tx: Tx, c: CharRow, target_id: string, said: string |
     log = { k: 'talk', a: c.id, b: t.id, loc: c.location_id, said: text, ...(reply ? { reply } : {}) };
     line = { said: text };
   }
-  const fresh = !t.last_chat_at || tx.now - ms(t.last_chat_at) > 10 * 60_000;
+  // Two people can greet each other in the same instant. Take hold of what is between them first, then ask when they last talked.
+  const [pair] = await tx.q<{ last_chat_at: Date | null }>(`INSERT INTO pw.relationships (a_id, b_id, affinity, stories, updated_at) VALUES (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid), 0, 0, $3)
+     ON CONFLICT (a_id, b_id) DO UPDATE SET affinity = relationships.affinity RETURNING last_chat_at`, [c.id, t.id, ts(tx.now)]);
+  const fresh = !pair.last_chat_at || tx.now - ms(pair.last_chat_at) > 10 * 60_000;
   await warm(tx, c, t, fresh ? 1 : 0, { chat: true });
   if (fresh) for (const [me, other] of [[c, t], [t, c]] as const) {
     if (me.kind === 'PLAYER') await tx.remember(me.id, 'chatted', { loc: c.location_id, ...(other.npc_role ? { who_role: other.npc_role } : { who: other.nickname, who_id: other.id }), ...line });
