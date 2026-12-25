@@ -15,7 +15,7 @@ void main(){ float t=uTime-uT0, life=fract(t*(.05+.09*aR.w)*(uKind==5||uKind==9?
   else if(uKind==8){ float an=a.x+t*.5; p=vec3(cos(an)*uReach,uTall*(.3+.4*fract(aR.z*3.))+sin(an*2.)*.05,sin(an)*uReach); vA=.8; s=.8; }
   else if(uKind==10){ float k=clamp(t/uSpin-aR.x*.25,0.,1.); float an=a.x+k*9.; float r=uReach*(1.-k)*(.6+.4*aR.z); p=vec3(cos(an)*r,uTall*(1.-k)*(.2+aR.w)+uTall*.1,sin(an)*r); vA=smoothstep(0.,.1,k)*smoothstep(1.,.9,k); s=1.2; }
   else { p=vec3(disc.x,uTall*(.08+.9*aR.w),disc.y); p+=.3*vec3(sin(t*.31+aR.x*30.),sin(t*.43+aR.y*30.),cos(t*.27+aR.z*30.)); vA=.35+.65*pow(.5+.5*sin(t*1.3+aR.x*40.),3.); }
-  vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vec4 q=viewMatrix*w; gl_Position=projectionMatrix*q; vA*=step(aS,uAmt); gl_PointSize=clamp(uSize*s*(.55+.9*aR.w)*uPx/max(.3,-q.z),0.,90.); vDir=vec2(aR.x,t);
+  vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vec4 q=viewMatrix*w; gl_Position=projectionMatrix*q; vA*=step(aS,uAmt); gl_PointSize=clamp(uSize*s*(.55+.9*aR.w)*uPx/max(1.2,-q.z),0.,26.*uPx/900.+8.); vDir=vec2(aR.x,t);
 }`;
 const F = /* glsl */ `in float vA, vL; in vec2 vDir; in vec3 vW; uniform vec3 uC, uC2; uniform int uKind; uniform float uBright;
 void main(){ vec2 c=gl_PointCoord*2.-1.; float a; vec3 col=mix(uC,uC2,fract(vDir.x*5.3));

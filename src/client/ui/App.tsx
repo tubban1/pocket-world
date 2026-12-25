@@ -9,8 +9,12 @@ import { Sheet } from './Sheets.tsx';
 
 /** Keep the subject in the part of the picture nothing covers. */
 function useRoom() {
-  const v = S.view.value, side = !!(S.who.value || S.carry.value || S.panel.value || S.score.value), title = !!S.born.value || S.film.value, made = S.orbs.value.length > 0, page = ['landing', 'egg', 'share', 'gone'].includes(v);
-  useEffect(() => { const set = () => { const wide = innerWidth >= 900 && innerWidth > innerHeight; if (page || title) S.stage?.setInset(wide ? (page ? -0.2 : -0.16) : 0, wide ? 0 : v === 'landing' || v === 'gone' ? 0.2 : 0.22); else if (side) S.stage?.setInset(wide ? 0.15 : 0, wide ? 0.02 : 0.24); else S.stage?.setInset(0, made ? (wide ? 0.13 : 0.18) : 0.05); }; set(); addEventListener('resize', set); return () => removeEventListener('resize', set); }, [side, title, made, page, v, S.raising.value === 1]);
+  const v = S.view.value, side = S.who.value || S.carry.value?.id || S.panel.value || (S.score.value ? 'score' : ''), title = !!S.born.value || S.film.value, made = S.orbs.value.length > 0, page = ['landing', 'egg', 'share', 'gone'].includes(v);
+  useEffect(() => { const set = () => { const s = S.stage, wide = innerWidth >= 900 && innerWidth > innerHeight; if (!s) return;
+    if (wide) { if (page || title) s.setInset(page ? -0.2 : -0.16, 0); else if (side) s.setInset(0.15, 0.02); else s.setInset(0, made ? 0.13 : 0.03, 1, made ? 0.5 : 0.7); return; }
+    // On a phone the words take the bottom: measure where they start, and use everything above.
+    const words = side ? document.querySelector('.portrait') : title ? document.querySelector('.birth') : null, top = words && words.getBoundingClientRect().height > 0 ? words.getBoundingClientRect().top + (side ? 20 : 0) : 0, bar = title ? innerHeight * 0.075 + 14 : 76; if (top > bar + 60) s.setInset(0, 0.5 - (bar + top) / 2 / innerHeight, 1, (top - bar) / innerHeight); else s.setInset(0, page ? (v === 'landing' || v === 'gone' ? 0.25 : 0.22) : side || title ? 0.24 : made ? 0.18 : 0.05, 1, side || title ? 0.45 : made ? 0.5 : 0.7);
+  }; set(); const late = setTimeout(set, 620); addEventListener('resize', set); return () => { clearTimeout(late); removeEventListener('resize', set); }; }, [side, title, made, page, v, S.raising.value === 1]);
 }
 export function App({ framed }: { framed?: { can: () => boolean; grow: () => void } }) {
   useRoom(); const v = S.view.value, film = S.film.value, up = S.raising.value, said = S.said.value;

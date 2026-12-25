@@ -12,7 +12,7 @@ import { Egg, type EggLook } from './egg.ts';
 import { Particles, Ripple, type Drift } from './fx.ts';
 import { makeLight, vec } from './light.ts';
 import { Lens } from './post.ts';
-import { raise, type GroundMesh } from './planet.ts';
+import { kit, raise, type GroundMesh } from './planet.ts';
 import { CALM, Clouds, Happening, Heavens, type Tint } from './sky.ts';
 
 export interface SceneBeing { entity_id: string; genome: Genome; region_id: string; spot: [number, number]; status: 'awake' | 'dreaming'; mood: string; kind: 'life' | 'object'; born_at: string; version: number }
@@ -33,21 +33,27 @@ export class Stage {
     this.canvas = canvas; this.still = !!o.still; const r = (this.r = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false })), gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : 'unknown';
     this.low = o.low ?? (matchMedia('(pointer: coarse)').matches || /SwiftShader|llvmpipe|Basic Render/i.test(this.gpu)); r.autoClear = true; r.outputColorSpace = T.LinearSRGBColorSpace; r.toneMapping = T.NoToneMapping; this.maxScale = Math.min(devicePixelRatio || 1, this.low ? 1.35 : 1.5); this.scale = Math.min(this.maxScale, 1); this.lens = new Lens(r, 2);
     this.shadow = new T.WebGLRenderTarget(2048, 2048, { depthTexture: new T.DepthTexture(2048, 2048, T.UnsignedIntType), minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.l.u.uShadow.value = this.shadow.depthTexture; this.shadowCam.layers.set(1); this.sky = new Heavens(this.l, r); this.scene.add(this.sky.group, this.world); this.rig.floor = (d) => this.height(d); this.resize();
-    canvas.addEventListener('webglcontextlost', this.onLost); document.addEventListener('visibilitychange', this.onVisible); this.loop(performance.now());
+    canvas.addEventListener('webglcontextlost', this.onLost); document.addEventListener('visibilitychange', this.onVisible);
+    // Shaders are prepared off the main thread, and nothing is drawn until its own are ready: words can be read and typed from the first moment.
+    const first = Promise.all([this.prepare(this.sky.group), this.prepare(this.lens.kit)]); this.kit = kit(this.l, this.shadowMat); this.warm = this.prepare(this.kit); void first.then(() => { if (!this.disposed) { this.last = performance.now(); this.loop(this.last); } });
   }
+  private kit: T.Group; private warm: Promise<unknown>;
+  private prepare(o: T.Object3D) { return Promise.race([this.r.compileAsync(o, this.rig.cam, this.scene), new Promise((r) => setTimeout(r, 20_000))]); }
   private onLost = (e: Event) => { e.preventDefault(); this.lost = true; }; private onVisible = () => { this.last = performance.now(); };
   private height(d: T.Vector3): number { if (!this.ground) return 0; return Math.max(this.ground.land.ground([d.x, d.y, d.z]).h, this.ground.seaU.uLevel.value); }
   resize() { const b = this.canvas.getBoundingClientRect(), w = Math.max(1, Math.round(b.width)), h = Math.max(1, Math.round(b.height)); this.size = { w, h }; const s = Math.max(0.5, this.scale), W = Math.round(w * s), H = Math.round(h * s); this.r.setSize(W, H, false); this.lens.resize(W, H); this.rig.frame(w, h); }
-  setInset(x: number, y: number) { this.insetTo = { x, y }; } private insetTo = { x: 0, y: 0 };
+  /** Where the free part of the picture is, and how much of the width and height it takes up. */
+  setInset(x: number, y: number, wide = 1 - 2 * Math.abs(x), high = 1 - 2 * Math.abs(y)) { const o = this.insetTo; if (Math.abs(o.x - x) + Math.abs(o.y - y) + Math.abs(o.wide - wide) + Math.abs(o.high - high) < 0.01) return; this.insetTo = { x, y, wide, high }; if (this.picked && this.look) this.focus(this.picked, 1.4); } private insetTo = { x: 0, y: 0, wide: 1, high: 1 };
   private cast(o: T.Object3D) { o.traverse((x) => { if ((x as T.Mesh).isMesh && !['sea', 'air'].includes(x.name) && x.renderOrder < 4) x.layers.enable(1); }); this.shadowDirty = true; }
 
   // ── Showing a planet ──────────────────────────────────────────────────────────────────────────
   async show(p: ScenePlanet, progress?: (k: number) => void): Promise<boolean> {
     const key = `${p.biome}:${p.look}:${p.regions.map((r) => r.region_id).join()}`; if (key !== this.key || !this.ground) {
       const mine = ++this.token, t0 = performance.now(), g = await raise(this.l, { biome: p.biome, look: p.look, regions: p.regions.map((r) => ({ id: r.region_id, lat: r.lat, lon: r.lon })), climate: p.climate, detail: this.low ? 46 : 64, plants: this.low ? 420 : 950, progress, alive: () => mine === this.token && !this.disposed }); if (!g || mine !== this.token) { g?.dispose(); return false; }
-      this.clear(); this.key = key; this.ground = g; this.world.add(g.group); this.cast(g.group); this.clouds = new Clouds(this.l, p.look, g.mood.clouds, g.mood.cloud); this.world.add(this.clouds.group); const a = AIRS[p.biome]; this.air = new Particles(this.l, { kind: a.kind, n: this.low ? 150 : 300, size: a.size, reach: 9, tall: 4.5, color: a.color, color2: a.color2, bright: a.bright }, p.look); this.world.add(this.air.points); this.loadMs = Math.round(performance.now() - t0);
+      await this.warm; if (mine !== this.token || this.disposed) { g.dispose(); return false; }
+      this.clear(); this.key = key; this.world.visible = false; this.ground = g; this.world.add(g.group); this.cast(g.group); this.clouds = new Clouds(this.l, p.look, g.mood.clouds, g.mood.cloud); this.world.add(this.clouds.group); const a = AIRS[p.biome]; this.air = new Particles(this.l, { kind: a.kind, n: this.low ? 150 : 300, size: a.size, reach: 9, tall: 4.5, color: a.color, color2: a.color2, bright: a.bright }, p.look); this.world.add(this.air.points); this.loadMs = Math.round(performance.now() - t0);
     }
-    this.data = p; this.sync(p); return true;
+    this.data = p; this.sync(p); if (!this.world.visible) { const mine = this.token; await this.prepare(this.world); if (mine === this.token) this.world.visible = true; } return true;
   }
   private clear() { for (const id of [...this.residents.keys()]) this.dismiss(id); for (const x of this.happenings.values()) x.h.dispose(); this.happenings.clear(); for (const m of this.marks.values()) { m.c.dispose(); m.root.removeFromParent(); } this.marks.clear(); this.visitor?.g.dispose(); this.visitor?.g.group.removeFromParent(); this.visitor = null; this.egg?.e.dispose(); this.egg = null; this.air?.dispose(); this.clouds?.dispose(); if (this.ground) { this.ground.group.removeFromParent(); this.ground.dispose(); this.ground = null; } }
   private dismiss(id: string) { const x = this.residents.get(id); if (!x) return; x.aura?.dispose(); x.c.dispose(); this.residents.delete(id); this.shadowDirty = true; }
@@ -108,7 +114,7 @@ export class Stage {
       for (let j = 1; j < 6; j++) { const p = eye.clone().lerp(x.c.root.position.clone().addScaledVector(x.n, tall * 0.4), j / 6), h = p.length() - R; if (this.height(p.normalize()) > h - 0.05) s -= 1.4; } for (const o of others) { const v = o.at.clone().sub(eye), toward = side.clone().multiplyScalar(-1), depth = v.dot(toward), off = v.addScaledVector(toward, -depth).length(); if (depth > -0.5 && depth < d * 0.95 && off < o.r + 0.25 + depth * 0.16) s -= 2.4; else if (depth > d * 1.15 && depth < 11 && off > 0.7 && off < depth * 0.4) s += o.alive ? 0.5 : 0.22; } const far = eye.clone().addScaledVector(side, -d - 4).normalize(); s += Math.min(0.5, Math.max(-0.7, (g0 - this.height(far)) * 0.5)); s -= 0.12 * Math.abs(Math.sin((az - this.rig.shot.az) / 2)); if (s > most) { most = s; best = az; } }
     // Frame what is really there: a stag is all on one side of its feet.
     const side = f.clone().multiplyScalar(-Math.cos(best)).addScaledVector(e, Math.sin(best)), right = new T.Vector3().crossVectors(x.n, side).applyQuaternion(c.root.quaternion.clone().invert()), P = c.body.position; let lo = 1e9, hi = -1e9; for (let i = 0; i < P.length; i += 9) { const v = (P[i] * right.x + P[i + 2] * right.z) * c.scale; if (v < lo) lo = v; if (v > hi) hi = v; }
-    const half = Math.tan((cam.fov * Math.PI) / 360), free = Math.max(0.34, 1 - 2 * Math.abs(this.insetTo.x)), open = Math.max(0.42, 1 - 2 * Math.abs(this.insetTo.y)), away = Math.max(1.9, (tall * 0.62) / (half * open), ((hi - lo) * 0.5 * 1.16) / (half * cam.aspect * free));
+    const half = Math.tan((cam.fov * Math.PI) / 360), free = Math.max(0.3, this.insetTo.wide), open = Math.max(0.24, this.insetTo.high), away = Math.max(1.9, (tall * 0.56) / (half * open), ((hi - lo) * 0.5 * 1.16) / (half * cam.aspect * free));
     this.look = { at: c.root.position.clone().addScaledVector(x.n, c.floats + tall * 0.5), reach: Math.max(tall, hi - lo) * 0.55 };
     this.aim({ n: x.n, az: best, el: 0.13, d: away, h: c.floats + tall * 0.47, x: (hi + lo) / 2 }, seconds);
   }

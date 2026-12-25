@@ -14,8 +14,9 @@ export class Lens {
         vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); } float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
         void main(){ vec2 c=u-.5; float d=abs(u.y-look.y); float s=smoothstep(.2,.62,d)*look.x; vec3 x=texture(a,u).rgb; if(s>.01){ vec3 y=texture(b1,u).rgb, z=texture(b2,u).rgb; x=s<.5?mix(x,y,s*2.):mix(y,z,(s-.5)*2.); } vec3 g=texture(glow,u).rgb; x=mix(x,g,.1); x+=max(g-.55,0.)*.42; x*=1.-look.z*.5*smoothstep(.25,.95,length(c*vec2(1.,.92))*1.35);
           x=aces(x*.92); float l=dot(x,vec3(.25,.6,.15)); x=mix(vec3(l),x,1.12); x=mix(x,x*x*(3.-2.*x),.22); x=mix(x*12.92,1.055*pow(max(x,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,x)); x+=(h(u*size+t)-.5)*.018; O=vec4(x*(1.-look.w),1.); }`, { a: { value: null }, b1: { value: null }, b2: { value: null }, glow: { value: null }, look: { value: new T.Vector4() }, size: { value: new T.Vector2() }, t: { value: 0 } }),
-    }; this.main = this.target(4, 4, true);
+    }; this.main = this.target(4, 4, true); Object.values(this.mats).forEach((x) => { const q = new T.Mesh(g, x); q.frustumCulled = false; this.kit.add(q); });
   }
+  readonly kit = new T.Group();
   private target(w: number, h: number, depth = false) { return new T.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { type: T.HalfFloatType, depthBuffer: depth, samples: depth ? this.samples : 0, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); }
   resize(w: number, h: number) { if (this.main.width === w && this.main.height === h) return; this.main.setSize(w, h); [...this.down, ...this.up].forEach((x) => x.dispose()); this.down = [1, 2, 3, 4, 5].map((i) => this.target(w >> i, h >> i)); this.up = [1, 2, 3, 4].map((i) => this.target(w >> i, h >> i)); }
   private pass(m: T.RawShaderMaterial, to: T.WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.scene, this.cam); }
