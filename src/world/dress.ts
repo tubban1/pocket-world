@@ -4,7 +4,7 @@ import { breedOf, shape, tidy, type Breed, type Shape3 } from './breeds.ts';
 import { sketch, mulberry, type P } from './sketch.ts';
 
 /** What a wish says about dress: things worn, things carried, and the colours of each. */
-export type Prop = 'hat' | 'wizard_hat' | 'crown' | 'scarf' | 'glasses' | 'bow' | 'balloon' | 'house' | 'umbrella' | 'horns' | 'bell' | 'lighthouse' | 'teapot';
+export type Prop = 'hat' | 'wizard_hat' | 'crown' | 'scarf' | 'glasses' | 'bow' | 'balloon' | 'house' | 'umbrella' | 'horns' | 'bell' | 'lighthouse' | 'teapot' | 'village';
 export type Stuff = 'ice' | 'crystal' | 'flower' | 'fire' | 'wood' | 'star' | 'gold';
 export interface Worn { /** On its back, not round its neck. */ carried?: boolean; prop: Prop; stuff: Stuff | null; hue: string | null }
 export interface Borne { form: Form; breed: string | null; hue: string | null; /** Exactly one was asked for. */ one: boolean; on: 'head' | 'back' | 'tail' }
@@ -15,8 +15,8 @@ export interface Dress { worn: Worn[]; borne: Borne[]; build?: Build; /** A colo
 const PROPS: [Prop, RegExp][] = [
   ['wizard_hat', /(?:巫师|魔法|女巫|尖顶?|派对|生日|圣诞)帽|\b(?:wizard|witch|party|pointed|pointy|santa|birthday)(?:'s)? hats?\b/gi], ['hat', /[小高大]?(?:礼|草|睡|毡)?帽子?|\b(?:top |bowler |straw |cowboy )?hats?\b|\bberets?\b|\bbeanies?\b|\bfedoras?\b/gi],
   ['crown', /[王皇桂]冠|(?<=花|花朵|冰|冰柱|晶|火|火焰|叶子?|金|的)冠|冠冕|头冠|\b(?:crowns?|tiaras?|wreaths?|diadems?)\b/gi], ['scarf', /围巾|领巾|围脖|项圈|\bscar(?:f|ves)\b|\bcollars?\b/gi], ['glasses', /(?:太阳)?眼镜(?!蛇)|墨镜|\b(?:sun)?glasses\b|\bspectacles\b|\bgoggles\b/gi],
-  ['bell', /铃铛|铃(?!兰)|钟(?!情|头|声|乳)|\bbells?\b(?! ?flower| pepper)/gi], ['lighthouse', /灯塔|\b(?:lighthouses?|towers?)\b/gi], ['teapot', /(?<=[背驮顶戴拿抱][着了]?[^，。]{0,6})茶壶|(?<=\b(?:carr(?:y|ies|ying)|with|has|having|wearing|holding) (?:\w+ ){0,3})(?:teapots?|kettles?)\b/gi],
-  ['bow', /蝴蝶结|领结|\bbow ?ties?\b|\bbows?\b|\bribbons?\b/gi], ['balloon', /气球|\bballoons?\b/gi], ['house', /房子|小屋|屋子|木屋|城堡|村庄|村子|城市|\b(?:houses?|huts?|cottages?|castles?|villages?|cit(?:y|ies)|towns?)\b/gi], ['umbrella', /雨伞|阳伞|小伞|\b(?:umbrellas?|parasols?)\b/gi], ['horns', /[鹿犄牛羊]角|(?<!独)角(?!落|色|度)|\b(?:antlers?|horns)\b/gi],
+  ['bell', /铃铛|铃(?!兰)|钟(?!情|头|声|乳)|\bbells?\b(?! ?flower| pepper)/gi], ['lighthouse', /灯塔|\b(?:lighthouses?|towers?)\b/gi], ['teapot', /(?<=[背驮顶戴拿抱][着了]?[^，。]{0,6})茶壶|茶壶(?=[里中内])|(?<=\b(?:carr(?:y|ies|ying)|with|has|having|wearing|holding|in|inside) (?:\w+ ){0,3})(?:teapots?|kettles?)\b/gi],
+  ['bow', /蝴蝶结|领结|\bbow ?ties?\b|\bbows?\b|\bribbons?\b/gi], ['balloon', /气球|\bballoons?\b/gi], ['house', /房子|小屋|屋子|木屋|城堡|\b(?:houses?|huts?|cottages?|castles?)\b/gi], ['village', /村庄|村子|小村|城市|小镇|\b(?:villages?|cit(?:y|ies)|towns?)\b/gi], ['umbrella', /雨伞|阳伞|小伞|\b(?:umbrellas?|parasols?)\b/gi], ['horns', /[鹿犄牛羊]角|(?<!独)角(?!落|色|度)|\b(?:antlers?|horns)\b/gi],
 ];
 const STUFF: [Stuff, string, string][] = [['ice', '冰柱|冰晶|冰|霜', 'icicles?|ice|frost|frozen'], ['crystal', '水晶|晶体|钻石|玻璃', 'crystals?|diamonds?|glass|quartz'], ['flower', '鲜花|花朵|花', 'flowers?|roses?|floral|blossoms?|dais(?:y|ies)'], ['fire', '火焰|火', 'fire|flames?|fiery|burning'], ['wood', '树枝|荆棘|木头|叶子|树叶', 'twigs?|thorns?|branch(?:es)?|wood(?:en)?|lea(?:f|ves)|vines?'], ['star', '星星|星光|星', 'stars?|starlight'], ['gold', '黄金|金', 'gold(?:en)?']];
 const STUFF_HUE: Record<Stuff, string> = { ice: '#bfeaff', crystal: '#9fe0ff', flower: '#f58ab8', fire: '#ff8a2a', wood: '#7a5136', star: '#ffe48a', gold: '#f0c040' };
@@ -113,6 +113,7 @@ function garment(s: Shape3, w: Worn, first: number): P[] {
     case 'bell': { const at = w.carried ? { on: s.back.on, at: s.back.at, turn: s.back.turn ?? 0, tilt: s.back.tilt ?? 0 } : { on: s.neck.on, at: s.neck.at, turn: s.tall ? 0 : 180, tilt: s.tall ? 4 : 30 }, z = w.carried ? Math.min(1.5, Math.max(0.9, s.back.w)) : Math.max(0.72, s.neck.w); return [{ shape: 'orb', ...at, size: 0.3 * z, color: hue('#f0c040') }, { shape: 'bell', on: first, at: 0.9, tilt: 90, size: 0.95 * z, stretch: 0.95, color: hue('#f0c040'), glow: 0.1 }, { shape: 'orb', on: first, at: 0.5, turn: 90, tilt: 0, size: 0.26 * z, color: INK }]; }
     case 'lighthouse': { const b = Math.min(1.5, Math.max(0.9, s.back.w)); return [{ shape: 'trunk', on: s.back.on, at: s.back.at, turn: s.back.turn ?? 0, tilt: s.back.tilt ?? 0, size: 0.9 * b, stretch: 2.4, color: hue('#f4efe6') }, { shape: 'ring', on: first, count: 3, along: true, at: 0.2, tilt: 90, size: 0.66 * b, stretch: 3, color: '#d8382f' }, { shape: 'lantern', on: first, at: 0.98, tilt: 88, size: 0.52 * b, stretch: 1.1, color: '#ffd76a', glow: 1 }, { shape: 'spire', on: first + 2, at: 0.8, tilt: 88, size: 0.6 * b, stretch: 0.8, color: '#d8382f' }]; }
     case 'teapot': { const b = Math.min(1.5, Math.max(0.9, s.back.w)); return [{ shape: 'orb', on: s.back.on, at: s.back.at, turn: s.back.turn ?? 0, tilt: s.back.tilt ?? 0, size: 1.25 * b, stretch: 0.85, color: hue('#e2604a') }, { shape: 'trunk', on: first, at: 0.5, turn: 90, tilt: 36, size: 0.5 * b, stretch: 2.4, curl: 0.25, color: hue('#e2604a') }, { shape: 'ring', on: first, at: 0.5, turn: -90, tilt: 0, size: 0.8 * b, stretch: 5, color: hue('#e2604a') }, { shape: 'orb', on: first, at: 0.98, tilt: 88, size: 0.3 * b, color: '#f3e6d0' }]; }
+    case 'village': { const b = Math.min(1.4, Math.max(0.8, s.back.w)); return [{ shape: 'trunk', on: s.back.on, at: s.tall ? 0.7 : 0.24, turn: s.back.turn ?? 0, tilt: s.tall ? 52 : s.back.tilt ?? 0, count: s.tall ? 6 : 3, along: !s.tall, size: 0.56 * b, stretch: 0.95, color: hue(CREAM) }, { shape: 'spire', on: first, at: 0.8, tilt: 90, size: 0.74 * b, stretch: 0.85, color: '#c9483a' }, { shape: 'lantern', on: first, count: 2, at: 0.5, turn: 90, tilt: 0, size: 0.14 * b, color: '#ffd27a', glow: 1 }]; }
     case 'house': { const b = Math.min(1.4, Math.max(0.8, s.back.w)); return [{ shape: 'trunk', on: s.back.on, at: s.back.at, turn: s.back.turn ?? 0, tilt: s.back.tilt ?? 0, size: 0.86 * b, stretch: 0.9, color: hue(CREAM) }, { shape: 'spire', on: first, at: 0.8, tilt: 90, size: 1.15 * b, stretch: 0.8, color: '#c9483a' }, { shape: 'lantern', on: first, count: 3, at: 0.5, turn: 90, tilt: 0, size: 0.2 * b, color: '#ffd27a', glow: 1 }]; }
   }
 }
@@ -141,6 +142,16 @@ export function embody(form: Form | ObjectForm, breed: Breed | null, els: Elemen
 function places(g: Genome): Shape3 {
   const kin = breedOf(g.breed), s = kin ? shape(kin, g.elements, g.seed) : null;
   return s && s.parts.slice(0, 4).every((p, i) => g.parts[i]?.shape === p.shape) && Math.max(s.head.on, s.back.on, s.neck.on) < g.parts.length ? { ...s, parts: g.parts } : plain(g.form, g.parts);
+}
+/** Room for something new. What the wish dressed it in stays; the body's own small ornaments go first, and never a part others stand on. */
+export function makeRoom(g: Genome, most: number): Part[] {
+  const s = places(g), kin = breedOf(g.breed), usual = kin ? shape(kin, g.elements, g.seed).parts : [], floor = Math.max(s.head.on, s.back.on, s.neck.on) + 2; let parts = g.parts;
+  const born = (p: Part) => !p.color && usual.some((u) => u.shape === p.shape && (u.count ?? 1) === p.count && (u.on ?? 0) === p.on);
+  while (parts.length > most) {
+    const free = parts.map((_, i) => i).filter((i) => i >= floor && parts[i].shape !== 'eye' && !parts.some((p) => p.on === i)), late = [...free].reverse(), out = late.find((i) => born(parts[i])) ?? free.find((i) => !parts[i].color) ?? free.at(-1); if (out === undefined) return parts.slice(0, most);
+    parts = parts.filter((_, i) => i !== out).map((p) => (p.on > out ? { ...p, on: p.on - 1 } : p));
+  }
+  return parts;
 }
 export const crownOf = (g: Genome) => places(g).head;
 /** New growth on a body that already lives: the added parts only, already pointing at the right places. */
