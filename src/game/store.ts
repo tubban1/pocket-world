@@ -65,7 +65,7 @@ export async function saveWorld(q: Q, w: World, t: Turn, o: { receipt?: string; 
       ON CONFLICT (id) DO UPDATE SET status=excluded.status, result=excluded.result, closed_at=excluded.closed_at)
     INSERT INTO pw.chronicle (planet_id, seq, kind, refs, params, receipt_id, at) SELECT $1, $28::bigint + x.ord, x.v->>'kind', ARRAY(SELECT jsonb_array_elements_text(x.v->'refs')::uuid), x.v->'params', $23, $22 FROM jsonb_array_elements($29::jsonb) WITH ORDINALITY AS x(v, ord)`,
   [p.id, p.name, p.draws, p.skies, p.energy, ts(p.energy_at), p.climate, ts(p.climate_at), p.bonds, JSON.stringify(p.marks), w.memory, p.goal, p.mode, p.version, p.epoch, w.seq, p.moves, w.open, ts(p.mutated_at), ts(p.next_event_at), ts(p.ticked_at),
-    ts(t.now), o.receipt ?? null, t.usedUnits.map((u) => u.id), JSON.stringify(p.units.filter((u) => u.at === t.now)), JSON.stringify(lives),
+    ts(t.now), o.receipt ?? null, t.usedUnits.map((u) => u.id), JSON.stringify(t.newUnits.filter((u) => p.units.includes(u))), JSON.stringify(lives),
     JSON.stringify(p.events.map((e) => ({ ...e, opened_at: iso(e.opened_at), deadline: iso(e.deadline), closed_at: e.closed_at && iso(e.closed_at) }))), from, JSON.stringify(t.facts)]);
 }
 export const turnOf = (w: World, now: number) => { const t = new Turn(w.p, w.p.kind === 'arena' ? arenaNow(w.p) : now); settle(t); return t; };

@@ -4,13 +4,15 @@ import { strict as assert } from 'node:assert';
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/^\uFEFF/, ''), has = (f) => existsSync(new URL(`../${f}`, import.meta.url));
 const manifest = JSON.parse(read('spec/mcp-tools.json')), names = new Set();
 const pkg = JSON.parse(read('package.json')); assert.equal(manifest.version, pkg.version);
+// These lead to one end state, so a repeat has nothing left to do; every other write needs a key.
+const ONCE = ['join_world', 'finish_challenge', 'stop_hosting', 'claim_world', 'delete_world'];
 for (const t of manifest.tools) {
   assert.match(t.name, /^[a-z][a-z0-9_]+$/); assert.ok(!names.has(t.name), t.name); names.add(t.name);
   for (const schema of [t.inputSchema, t.outputSchema]) assert.equal(schema.type, 'object');
   assert.equal(t.inputSchema.additionalProperties, false);
-  for (const k of t.inputSchema.required) assert.ok(k in t.inputSchema.properties, `${t.name}: ${k}`);
+  for (const k of t.inputSchema.required ?? []) assert.ok(k in t.inputSchema.properties, `${t.name}: ${k}`);
   assert.equal(t.outputSchema.oneOf.length, 2); assert.ok(t.securitySchemes.length > 0);
-  if (!t.annotations.readOnlyHint) assert.ok(t.inputSchema.required.includes('idempotency_key'), t.name);
+  if (!t.annotations.readOnlyHint) assert.equal((t.inputSchema.required ?? []).includes('idempotency_key'), !ONCE.includes(t.name), t.name);
   for (const secret of ['guest_access_token', 'claim_code']) assert.ok(!JSON.stringify(t.outputSchema).includes(secret), `${t.name}: ${secret}`);
   if (t.ui) assert.equal(t.ui.resourceUri, 'ui://pocket-world/planet.html');
 }

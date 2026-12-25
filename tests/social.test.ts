@@ -61,6 +61,13 @@ describe('G4 challenge', () => {
     const [a, b] = await pair(), inv = await a.ok('challenge_agent', { target_world_id: b.id, challenge_id: 'new' }), acc = await b.call('respond_challenge', { invitation_id: inv.invitation_id, accept: true }); expect(acc.delta.kind).toBe('duel_on'); expect(acc.next_actions[0].arguments.world_id).toBe(acc.delta.arena_id); const mine = (await a.ok('observe_world')).inbox.challenges[0];
     await playOut(a, mine.arena_id); await b.call('finish_challenge', { world_id: acc.delta.arena_id }); const told = (await a.ok('observe_world')).history.map((h: any) => h.text).join(' '); expect(told).toMatch(/A duel with .+ is on/); expect(told).toMatch(/Handed in a duel with/); expect(told).not.toMatch(/daily|today/); expect(told).toMatch(/Beat .+ It brought you one /);
   });
+  test('what a move in an arena finds is still there afterwards, and a finished run replays to the same planet', async () => {
+    for (let n = 0; n < 6; n++) {
+      const p = await c.join(), x = await p.ok('play_challenge', { challenge_id: 'today' }), id = x.arena_id ?? x.delta?.arena_id; let had = (await p.ok('observe_world', { world_id: id })).planet;
+      for (let m = 0; m < 2; m++) { const d = await p.call('discover_resources', { world_id: id, region_id: had.regions[(n + m) % 5].region_id }), now = (await p.ok('observe_world', { world_id: id })).planet; expect(now.resources.length).toBeGreaterThan(had.resources.length); expect(now.resources.map((u: any) => u.resource_id).sort()).toEqual(d.delta.resources.map((u: any) => u.resource_id).sort()); had = now; }
+      await playOut(p, id); const [row] = await c.db.q('SELECT s.score, s.moves, c.seed FROM pw.scores s JOIN pw.challenges c ON c.id=s.challenge_id WHERE arena_id=$1', [id]); expect(replay(id, row.seed, row.moves)).toEqual(row.score);
+    }
+  });
   test('handing in early keeps the unused moves as points', async () => { const p = await c.join(), x = await p.ok('play_challenge', { challenge_id: 'today' }); const v = (await p.ok('observe_world', { world_id: x.arena_id })).planet; await p.ok('create_life', { world_id: x.arena_id, resource_ids: v.resources.slice(0, 2).map((u: any) => u.resource_id), concept: '', traits: [] }); const r = await p.call('finish_challenge', { world_id: x.arena_id }); expect(r.score.total).toBeGreaterThan(0); expect(r.score.efficiency).toBeGreaterThan(0); });
 });
 

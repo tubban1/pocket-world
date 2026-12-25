@@ -1,3 +1,4 @@
+import '../src/dev/exit.ts';
 import EmbeddedPostgres from 'embedded-postgres';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';

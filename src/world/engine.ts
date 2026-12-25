@@ -17,7 +17,7 @@ export interface EventInput { title: string; story: string; sky: Sky; region_id:
 
 /** One planet being changed. Collects what happened as facts; the caller stores them with the change or drops both. */
 export class Turn {
-  readonly p: Planet; now: number; facts: Fact[] = []; touched = new Set<string>(); usedUnits: Unit[] = []; changed = false;
+  readonly p: Planet; now: number; facts: Fact[] = []; touched = new Set<string>(); usedUnits: Unit[] = []; newUnits: Unit[] = []; changed = false;
   constructor(p: Planet, now: number) { this.p = p; this.now = now; }
   fact(kind: string, refs: string[], params: Record<string, unknown> = {}) { this.facts.push({ kind, refs, params }); this.changed = true; }
   touch(b: Being) { b.version++; this.touched.add(b.id); this.changed = true; }
@@ -52,7 +52,7 @@ function settleGap(t: Turn) {
 const draw = (p: Planet): { roll: Roll; index: number } => { const index = p.draws++; return { roll: rolls(p.seed, index, p.rule), index }; };
 export function gain(t: Turn, element: Element, from: string, label: string): Unit | null {
   if (t.p.units.length >= RULES.bag) return null;
-  const u: Unit = { id: rollId(t.p.seed, t.p.id, label), element, from, at: t.now }; t.p.units.push(u); t.changed = true; return u;
+  const u: Unit = { id: rollId(t.p.seed, t.p.id, label), element, from, at: t.now }; t.p.units.push(u); t.newUnits.push(u); t.changed = true; return u;
 }
 
 // ── Air ─────────────────────────────────────────────────────────────────────────────────────────

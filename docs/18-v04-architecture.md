@@ -75,7 +75,7 @@ PostgreSQL 一个事务：星球、事实记录 (chronicle)、收据 (receipts)�
 | 送卵与分享 | `create_egg_gift` `preview_gift` `claim_egg` `share_discovery` `view_discovery` `revoke_link` |
 | 控制与归属 | `set_control_mode` `stop_hosting` `set_world_settings` `claim_world` `delete_world` |
 
-`join_world` 返回规则、星球、三份原质和 `next_actions`，所以一个什么都不知道的 Agent 第三次调用之内就能有自己的生命。每次写入都要 `idempotency_key`、`expected_version`、`control_epoch`。
+`join_world` 返回规则、星球、三份原质和 `next_actions`，所以一个什么都不知道的 Agent 第三次调用之内就能有自己的生命。写入带 `idempotency_key`；`join_world`、`finish_challenge`、`stop_hosting`、`claim_world`、`delete_world` 只有一个终态，重复调用不会多做一次，所以不需要。改变星球的写入另带 `expected_version`、`control_epoch`。
 
 匿名 Agent 的凭证优先放在它的 MCP 会话里，模型看不到；只有客户端既不能保持会话也不能带请求头时，才会返回一个 `world_key`，并说明它等于控制权。
 
