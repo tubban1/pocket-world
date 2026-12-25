@@ -81,7 +81,7 @@ void main(){
   amb=mix(amb,vec3(dot(amb,vec3(.3,.55,.15))*1.1),.6)+vec3(.5,.48,.45)*pow(max(dot(n,normalize(v+up*.7)),0.),1.3)*(1.-.65*d*sh);
 #endif
   vec3 c=al*(amb+uSunC*(d*mix(.12,1.,sh)+thru*(.4+.6*sh))); vec3 hv=normalize(uSun+v); c+=uSunC*spec*pow(max(dot(n,hv),0.),pw)*sh;
-  if(sk==5){ vec3 r=reflect(-v,n); c+=al*skyward(r,up)*1.4+skyward(r,up)*fr*.6; } else if(sk<=1){ vec3 r=reflect(-v,n); c+=skyward(r,up)*(sk==1?.32:.16)*(.25+fr); } c+=fr*rim*(uRim*.42+al*.5)*(.35+.65*sh);
+  if(sk==5){ vec3 r=reflect(-v,n); c+=al*skyward(r,up)*1.4+skyward(r,up)*fr*.6; } else if(sk<=1){ vec3 r=reflect(-v,n); c+=skyward(r,up)*(sk==1?.32:.16)*(.25+fr); } c+=fr*rim*(uRim*mix(.14,.42,smoothstep(.02,.3,dot(al,vec3(.3,.55,.15))))+al*.5)*(.35+.65*sh);
 #ifdef ALIVE
   if(uOdd.z>.5){ vec3 r=refract(-v,n,.8), s=r*9.+uOdd.z; float st=smoothstep(.80,.92,n3(s*4.)); vec3 neb=mix(vec3(.02,.03,.12),uLightC*.5,fbm(s*.6)*fbm(s*.35+4.)); c=mix(neb*1.2+st*2.,c,.12)+fr*uRim*.8; }
   c+=(al*.5+uLightC*(.8+.75*pow(1.-fr,3.)*glow))*glow*1.05; float edge=smoothstep(.0,.55,vG)*(1.-smoothstep(.55,1.,vG)); c+=uLightC*edge*1.15*(1.-step(1.,uGrow)); c+=uLightC*fr*uPick*.9;

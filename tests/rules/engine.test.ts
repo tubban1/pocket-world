@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { ARENA_STEP_MS, arenaNow, challengeOf, openArena, progress, score } from '../../src/world/arena.ts';
 import { ELEMENTS } from '../../src/world/elements.ts';
 import { Turn, compatible, create, discover, evolve, hatch, settle, tick, judge, propose, cross } from '../../src/world/engine.ts';
-import { AURAS, MAX_PARTS, MAX_PIECES, MOTIONS, POWER, POWERS, SHAPES, SKINS, hexToHsl, likes, mood, pieces } from '../../src/world/genome.ts';
+import { AURAS, MAX_PARTS, MAX_PIECES, MOTIONS, POWER, POWERS, SHAPES, SKINS, hexToHsl, likes, mood, pieces, type Genome } from '../../src/world/genome.ts';
 import { POWER_OF, idea, listen, powersIn } from '../../src/world/dream.ts';
 import { build } from '../../src/render/body.ts';
 import { rolls } from '../../src/world/random.ts';
@@ -101,6 +101,15 @@ describe('G2 creation grammar', () => {
     });
     const plain = make('a stag', 40).being.genome, stag = make('a stag with crystal antlers', 40).being.genome; expect(stag.breed).toBe('deer'); expect(stag.parts.filter((x) => x.color).length).toBeGreaterThan(plain.parts.filter((x) => x.color).length); // the antlers themselves are crystal
     expect(make('my forgotten homework').notes.some((n) => n.en.includes('know no body'))).toBe(true); // and it says so when it cannot
+  });
+  test('an animal word in front of a body part names the part, and counts, sizes and colours are kept', () => {
+    const made = (concept: string, els: string[] = ['tide', 'crystal']) => { const p = fresh(`part-${concept}`); p.units = els.map((element, k) => ({ id: `u${k}`, element: element as any, from: 'test', at: T0 })); return create(new Turn(p, T0), 'life', { resource_ids: ['u0', 'u1'], concept, traits: [] }).being.genome; };
+    const eyes = (g: Genome) => g.parts.filter((x) => x.shape === 'eye').length, hue = (c: string) => hexToHsl(c)[0];
+    const pot = made('a red teapot robot with six spider legs'); expect(pot).toMatchObject({ breed: 'teapot', skin: 'metal' }); expect(pot.parts.some((x) => x.count === 6)).toBe(true); expect(eyes(pot)).toBe(1); expect(hue(pot.palette[0]) < 15 || hue(pot.palette[0]) > 345).toBe(true);
+    const pig = made('a pink pig with bat wings'); expect(pig.breed).toBe('pig'); expect(eyes(pig)).toBe(1); expect(pig.parts.some((x) => x.shape === 'wing')).toBe(true);
+    const wing = (g: Genome) => Math.max(...g.parts.filter((x) => x.shape === 'wing').map((x) => x.size)); expect(wing(made('a whale with tiny wings'))).toBeLessThan(wing(made('a whale with huge wings')) * 0.6);
+    expect(made('机器猫')).toMatchObject({ breed: 'cat', skin: 'metal' }); expect(made('一只胖橘猫尾巴上挂着灯笼').breed).toBe('cat'); expect(made('cat ears').breed).toBe('cat');
+    for (const els of [['tide', 'moon'], ['crystal', 'echo'], ['ember', 'bolt'], ['wind', 'seed']]) { const g = made('a black cat', els); expect(['jelly', 'glass', 'cloud', 'ember', 'bark']).not.toContain(g.skin); expect(hexToHsl(g.palette[0])[2]).toBeLessThan(0.3); expect(g.mutations).not.toContain('hue_drift'); }
   });
   test('powers that do not fit are named, never dropped in silence', () => {
     const p = fresh('room'); p.units = [{ id: 'a', element: 'seed' }, { id: 'b', element: 'moon' }, { id: 'c', element: 'seed' }, { id: 'd', element: 'moon' }] as typeof p.units; const all = [...POWER_OF.seed, ...POWER_OF.moon], r = create(new Turn(p, T0), 'life', { resource_ids: ['a', 'b'], concept: 'a cat', traits: [], design: { powers: all } });

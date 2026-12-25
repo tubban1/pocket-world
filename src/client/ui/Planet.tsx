@@ -28,6 +28,6 @@ export function Planet() {
     void S.boot(); return () => { seen.disconnect(); s.dispose(); S.setStage(null); };
   }, []);
   const p = S.planet.value, focus = S.who.value ?? S.born.value?.entity.entity_id ?? null, given = S.gift.value, seen = S.shown.value;
-  useEffect(() => { if (!S.plain.value || !flat.current || S.raising.value < 1) return; const src = seen ? { ...seen.planet, entities: [seen.entity] } : given?.from ?? p; if (src) void still(flat.current, src, { focus: seen ? seen.entity.entity_id : focus, egg: given?.look }); }, [S.plain.value, S.raising.value, p, focus, given, seen]);
+  useEffect(() => { if (!S.plain.value || !flat.current || S.raising.value < 1) return; const src = seen ? { ...seen.planet, entities: [seen.entity] } : given?.from ?? p; if (!src) return; const c = flat.current; c.classList.toggle('stale', c.dataset.of !== (src.world_id ?? '')); let live = true; void still(c, src, { focus: seen ? seen.entity.entity_id : focus, egg: given?.look }).then(() => { if (live) { c.dataset.of = src.world_id ?? ''; c.classList.remove('stale'); } }); return () => { live = false; }; }, [S.plain.value, S.raising.value, p, focus, given, seen]);
   return <div class="space"><canvas ref={ref} class="planet" tabIndex={0} role="application" aria-label={`${p?.name ?? t('brand')} · ${t('drag')}`} hidden={S.plain.value} />{S.plain.value && <canvas ref={flat} class="planet flat" role="img" aria-label={p?.name ?? t('brand')} />}<div class="scrim" /><div ref={tag} class="tag" aria-hidden="true" /></div>;
 }

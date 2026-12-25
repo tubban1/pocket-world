@@ -18,7 +18,7 @@ for (const t of manifest.tools) {
 }
 const doc = read('docs/18-v04-architecture.md'); for (const n of names) assert.ok(doc.includes(n), `${n} missing from docs/18`);
 // Every relative link in the documents leads somewhere.
-const docs = ['README.md', 'INFRA_REQUESTS.md', 'spec/README.md', 'evidence/README.md', ...readdirSync(new URL('../docs', import.meta.url)).map((f) => `docs/${f}`)]; let links = 0;
+const docs = ['README.md', 'INFRA_REQUESTS.md', 'spec/README.md', 'evidence/README.md', ...readdirSync(new URL('../docs', import.meta.url)).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)]; let links = 0;
 for (const f of docs) for (const [, to] of read(f).matchAll(/\]\((?!https?:|#)([^)#]+)/g)) { links++; assert.ok(has(f.includes('/') ? `${f.split('/')[0]}/${to}` : to), `${f} → ${to}`); }
 // What gets published is an allow-list, and secrets stay out of Git.
 assert.equal(JSON.parse(read('vercel.json')).buildCommand, 'npm run build:vercel'); assert.match(read('.gitignore'), /^\.env\.\*$/m); assert.match(read('.env.example'), /^AI_ENABLED=false$/m);

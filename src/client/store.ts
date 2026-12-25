@@ -83,6 +83,8 @@ async function act(tool: string, input: Record<string, unknown>, again = true): 
   } catch (e) { if (again && e instanceof Refusal && (e.reason === 'stale' || (e.reason === 'epoch' && !run.value))) { await refresh(true); return act(tool, input, false); } if (again && e instanceof Refusal && e.reason === 'settling') { await sleep(5_200); return act(tool, input); } throw e; }
 }
 async function doing(name: string, f: () => Promise<void>) { if (busy.value) return; busy.value = name; try { await f(); } catch (e) { film.value = dark.value = false; trouble(e); if (e instanceof Refusal) await refresh(true).catch(() => {}); } finally { busy.value = ''; } }
+/** The wish, shown in the dark while its planet is being made. */
+export const telling = signal('');
 export function drop() { batch(() => { orbs.value = []; concept.value = ''; place.value = who.value = sky.value = null; born.value = carry.value = null; caption.value = ''; }); }
 
 export const seek = (region: string) => doing('seek', async () => {
@@ -102,6 +104,7 @@ export const feed = (entity: string, unit: string, wish: string) => doing('feed'
 });
 /** The very first wish: a planet is made for it, and the creature is the first thing that happens there. */
 export const firstWish = (text: string) => doing('first', async () => {
+  telling.value = text.trim();
   const d = door.value; await d.prepare(); film.value = true; stage?.depart(2.2); const gone = pace(1300).then(() => { if (film.value) dark.value = !!stage; }); let s = await d.tool('join_world', {}); me.value = await d.me(); home = s.planet.world_id; cursor = 0; log.value = []; gift.value = shown.value = null; egg = null; if (!s.planet.entities.every((e: any) => e.genome)) s = await observe(home!);
   take(s); if (d.kind === 'web') history.replaceState(null, '', '/');
   const next = s.next_actions.find((n: any) => n.tool === 'create_life'), ids: string[] = next?.arguments.resource_ids ?? s.planet.resources.slice(0, 2).map((u: any) => u.resource_id); orbs.value = ids; const els = chosen.value.map((u) => u.element);
@@ -110,11 +113,13 @@ export const firstWish = (text: string) => doing('first', async () => {
   try { await reveal(await made, els, undefined, true); } catch (e) { film.value = dark.value = false; stage?.overview(2.6); concept.value = text; throw e; } finally { storage(`pw_v:${home}`, '1'); storage(`pw_t:${home}`, String(Date.now())); }
 });
 export const hatch = () => doing('hatch', async () => {
-  const g = gift.value, d = door.value; await d.prepare(); const r = await d.tool('claim_egg', { gift_id: g.gift_id, idempotency_key: uuid() }); me.value = await d.me(); home = r.world_id; film.value = true; if (stage) { stage.faceEgg(1.2); await pace(700); stage.crack(); chime(g.look.elements, 1); await pace(1700); }
+  const g = gift.value, d = door.value; await d.prepare(); const r = await d.tool('claim_egg', { gift_id: g.gift_id, idempotency_key: uuid() }); me.value = await d.me(); home = r.world_id; film.value = true; if (stage) { stage.faceEgg(1.2); await pace(700); stage.crack(); chime(g.look.elements, 1); await pace(1250); telling.value = ''; dark.value = true; await pace(450); }
   cursor = 0; log.value = []; const s = await observe(home!); egg = null; gift.value = null; take(s); if (d.kind === 'web') history.replaceState(null, '', '/'); await draw(s.planet, true); view.value = 'home'; await reveal(r, r.delta.entity.elements, r.delta.from.name, true);
 });
 export const lay = (entity: string) => doing('lay', async () => { const r = await act('create_egg_gift', { entity_id: entity }), b = being(entity); await refresh(true); egg = { look: r.delta.look, region_id: b.region_id }; await draw(planet.value); stage?.faceEgg(1.8); who.value = null; carry.value = { kind: 'egg', id: r.delta.gift_id, url: r.delta.url, entity: b, look: r.delta.look }; });
 export const show = (entity: string) => doing('show', async () => { const r = await act('share_discovery', { entity_id: entity, visibility: 'unlisted' }); carry.value = { kind: 'share', id: r.delta.share_id, url: r.delta.url, entity: being(entity) }; stage?.focus(entity, 1.4); born.value = null; await refresh(true); });
+/** One key, one step back: whatever stands in front goes first. */
+export const stepBack = () => { if (film.value) return; if (carry.value) putAway(); else if (who.value) letGo(); };
 export const putAway = () => { const was = carry.value; carry.value = null; if (was?.kind === 'egg') { egg = null; void draw(planet.value); } if (who.value) stage?.focus(who.value, 1.4); else stage?.overview(2.2); };
 export const revoke = (k: 'egg' | 'share', id: string) => doing('revoke', async () => { await act('revoke_link', { kind: k, link_id: id }); say(t('taken')); if (carry.value) putAway(); await refresh(true); });
 export const passOn = async (c: { kind: string; url: string }) => { door.value.track('share_intent'); if (navigator.share && matchMedia('(pointer: coarse)').matches) try { await navigator.share({ url: c.url }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } await copy(c.url); };

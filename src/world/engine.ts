@@ -77,7 +77,7 @@ const MOTIFS: Partial<Record<Mutation, (parts: Part[], r: () => number, g: Genom
   thick_limbs: (ps) => ps.map((p, i) => (i && LIMBS.has(p.shape) ? { ...p, stretch: Math.max(0.6, p.stretch * 0.72), size: p.size * 1.04 } : p)),
   curled: (ps, r) => ps.map((p) => (LOOSE.has(p.shape) ? { ...p, curl: clamp(p.curl + (r() < 0.5 ? -0.45 : 0.45), -1, 1) } : p)),
   halo: (ps, _r, g) => { const h = crownOf(g); return [...ps, tidyPart({ shape: 'ring', on: h.on, at: h.at, turn: h.turn ?? 0, tilt: h.tilt ?? 0, size: Math.max(0.9, h.w * 1.7), stretch: 1, tint: 2, glow: 1 }, ps.length)]; },
-  extra_crown: (ps, r, g) => [...ps, tidyPart({ shape: (['petal', 'frond', 'shard', 'leaf'] as Shape[])[Math.floor(r() * 4)], on: crownOf(g).on, count: 7, at: 0.2, tilt: -6, turn: 25, size: Math.max(0.6, crownOf(g).w * 0.95), stretch: 1.9, curl: -0.3, tint: 2, glow: 0.35 }, ps.length)],
+  extra_crown: (ps, r, g) => [...ps, tidyPart({ shape: (['petal', 'frond', 'shard', 'leaf'] as Shape[])[Math.floor(r() * 4)], on: crownOf(g).on, count: 7, at: 0.2, tilt: g.breed ? -34 : -6, turn: 25, size: g.breed ? Math.max(0.3, crownOf(g).w * 0.48) : Math.max(0.6, crownOf(g).w * 0.95), stretch: 1.9, curl: -0.3, tint: 2, glow: 0.35 }, ps.length)],
   lanterns: (ps) => [...ps, tidyPart({ shape: 'lantern', on: 0, count: 5, at: 0.7, tilt: 12, size: 0.32, tint: 2, glow: 1 }, ps.length)],
   many_eyes: (ps) => [...ps, tidyPart({ shape: 'eye', on: 0, count: 9, at: 0.62, tilt: 18, size: 0.3, tint: 2, glow: 1 }, ps.length)],
   spiral_body: (ps) => ps.map((p, i) => ({ ...p, curl: p.shape === 'eye' || p.shape === 'trunk' && i ? p.curl : i ? clamp(p.curl + 0.3, -1, 1) : 1, stretch: i ? p.stretch : Math.max(p.stretch, 4) })),
@@ -107,6 +107,8 @@ const shaped = (raw: Partial<Part>[] | undefined): Part[] => (raw ?? []).filter(
 /** What only something living can do. */
 const ALIVE_ONLY: Power[] = ['bear', 'wander', 'pollinate'];
 const cannot = (kind: Being['kind'], p: Power): Text => kind === 'object' && ALIVE_ONLY.includes(p) ? { zh: `物件不会「${POWER[p].name.zh}」，只有生命才会。`, en: `An object cannot have “${POWER[p].name.en}”; only something living can.` } : { zh: `它的原质养不出「${POWER[p].name.zh}」。`, en: `Its essences cannot carry “${POWER[p].name.en}”.` };
+/** Surfaces the weather shines through or paints over. A colour asked for by name needs one that holds it. */
+const WASHES: readonly Skin[] = ['jelly', 'glass', 'cloud', 'ember', 'bark'];
 export interface Birth { genome: Genome; rarity: Rarity; notes: Text[] }
 function conceive(kind: Being['kind'], els: Element[], i: Omit<CreateInput, 'resource_ids'>, roll: Roll, arena: boolean): Birth {
   const seed = int32(roll('body')), rarity = rarityOf(roll('rarity')), notes: Text[] = [], t = tension(els), d = i.design ?? {};
@@ -122,14 +124,14 @@ function conceive(kind: Being['kind'], els: Element[], i: Omit<CreateInput, 'res
   if (wantStature > stature) notes.push({ zh: '它想要更大，得先进化几次。', en: 'It wants to be larger; it will have to evolve first.' });
   const own = shaped(d.parts), drawn = own.length >= 2, breed = kind === 'object' ? null : form === told.form ? (drawn && !told.named ? null : told.breed) : drawn ? null : rolled(form as Form, roll('kin'));
   // Bark and embers would paint over a colour that was asked for by name.
-  const wild = pick(roll('skin'), SKIN_OF[els[0]]), skin = oneOf(d.skin, SKINS) ?? told.skin ?? ((breed && wild === 'bark') || (told.dye.length && wild === 'ember') ? 'velvet' : wild);
+  const wild = pick(roll('skin'), SKIN_OF[els[0]]), lent = told.skin ?? (breed && wild === 'bark' ? 'velvet' : wild), skin = oneOf(d.skin, SKINS) ?? (told.dye.length && !told.stuff && WASHES.includes(lent) ? 'velvet' : lent);
   if (!told.named && !d.form && !drawn) { const k = KIND({ form, breed: breed ?? undefined }); notes.push({ zh: `这句话里没有免费规则认得的身体，先醒来的是${k.zh}。想要别的样子，请让 Agent 用 design.parts 画出来。`, en: `The free rules know no body for these words, so the nearest thing that woke is: ${k.en}. An agent can draw any body with design.parts.` }); }
   const g: Genome = {
     v: 1, kind, elements: els, form, ...(breed ? { breed } : {}), skin: skin as Skin, motion: (oneOf(d.motion, MOTIONS) ?? told.motion) as Motion, aura: (oneOf(d.aura, AURAS) ?? told.aura) as Aura, stature,
     parts: drawn ? fit(own) : embody(form, breedOf(breed), els, seed, told.dress), palette: colours(d.palette, dyed(paletteOf(els, (roll('hue') - 0.5) * 36), told.dye, form, breedOf(breed)?.hue)), powers, strength: 1 + rank(rarity) * 0.25, traits: told.traits.filter((x) => TRAITS.includes(x)), mutations: [], seed, generation: 1, stage: 1,
   };
   const dyedIn = g.palette;
-  for (const [n, m] of mutationsFor(arena ? 'common' : rarity, t === 'clash', [], roll).entries()) mutate(g, m, seed + n);
+  for (const [n, m] of mutationsFor(arena ? 'common' : rarity, t === 'clash', told.dye.length ? ['hue_drift'] : [], roll).entries()) mutate(g, m, seed + n);
   if (told.dye.length && !d.palette) g.palette = [dyedIn[0], dyedIn[1], g.palette[2]]; // a colour asked for by name does not drift
   return { genome: g, rarity: arena ? 'common' : rarity, notes };
 }
@@ -198,7 +200,7 @@ export function evolve(t: Turn, i: EvolveInput) {
   // New growth: what the designer drew, or a graft in the handwriting of the essence it just took in.
   // What the wish names is added as itself; with nothing named, a limb in the handwriting of the essence it just took in.
   const own = shaped(i.design?.parts).slice(0, 3), asked = !own.length && g.kind === 'life' ? grown(g, { ...told.dress, borne: told.named && h.said[0] && h.said[0].breed !== g.breed ? [{ form: h.said[0].form, breed: h.said[0].breed, hue: told.dye[0] ?? null, one: false, on: 'back' }, ...told.dress.borne] : told.dress.borne }, seed) : [];
-  const limb = own.length || asked.length ? [] : [sketch(g.kind === 'life' ? pick(roll('graft'), FORMS) : pick(roll('graft'), OBJECT_FORMS), [e, ...g.elements], seed)[1 + Math.floor(roll('limb') * 3)]].filter((x): x is Part => !!x).map((x) => ({ ...x, on: 0, along: false }));
+  const limb = own.length || asked.length ? [] : [sketch(g.kind === 'life' ? pick(roll('graft'), FORMS) : pick(roll('graft'), OBJECT_FORMS), [e, ...g.elements], seed)[1 + Math.floor(roll('limb') * 3)]].filter((x): x is Part => !!x).map((x) => ({ ...x, on: 0, along: false, count: Math.min(x.count, 5), size: Math.min(x.size, g.parts[0].size * 0.42) })); // an ornament, never a disguise
   const extra = asked.length || own.length || limb.length, keep = Math.min(g.parts.length, asked.length ? MAX_PARTS - 4 : MAX_PARTS - extra), base = g.parts.slice(0, keep).map((x, n) => ({ ...x, size: x.size * (n ? 1.05 : 1.06) }));
   g.parts = fit([...base, ...(asked.length ? (asked as Part[]).map((x, n) => tidyPart(x, keep + n)) : [...limb, ...own.map((x, n) => ({ ...x, on: x.on > 0 ? keep + Math.min(x.on, n - 1) : 0 }))])]);
   const mixed = paletteOf([e, ...g.elements]); g.palette = colours(i.design?.palette, told.dye.length && !told.named ? dyed([g.palette[0], g.palette[1], mixed[2]], told.dye, g.form) : [g.palette[0], g.palette[1], mixed[2]]);
