@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { AXIS, BIOME, ELEMENT, type Biome, type Element } from '../../world/elements.ts';
 import { locale, setLocale, span, t } from '../i18n.ts';
 import { setSound, sound } from '../sound.ts';
@@ -20,7 +20,7 @@ const Copy = ({ text, wrap }: { text: string; wrap?: boolean }) => <div class={w
 /** One place for everything that is not the planet itself. It closes with Escape and gives the focus back. */
 export function Sheet() {
   const k = S.panel.value, ref = useRef<HTMLElement>(null), back = useRef<Element2 | null>(null); type Element2 = HTMLElement;
-  useEffect(() => { if (!k) { back.current?.focus?.(); back.current = null; return; } back.current ??= document.activeElement as HTMLElement; ref.current?.querySelector<HTMLElement>('h2')?.focus(); const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') S.panel.value = ''; }; addEventListener('keydown', esc); return () => removeEventListener('keydown', esc); }, [k]);
+  useLayoutEffect(() => { if (!k) { back.current?.focus?.(); back.current = null; return; } back.current ??= document.activeElement as HTMLElement; ref.current?.querySelector<HTMLElement>('h2')?.focus(); const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') S.panel.value = ''; }; addEventListener('keydown', esc); return () => removeEventListener('keydown', esc); }, [k]);
   if (!k || !S.planet.value || S.view.value !== 'home') return null; return <section ref={ref} class="sheet" role="dialog" aria-label={t(k)}><header><h2 tabIndex={-1}>{t(k)}</h2><button class="x" onClick={() => { S.panel.value = ''; }} aria-label={t('close')}><Icon n="close" /></button></header><div class="sheet-body">{k === 'others' ? <Others /> : k === 'agent' ? <Agent /> : <World />}</div></section>;
 }
 const Block = ({ title, children }: { title?: string; children: ComponentChildren }) => <div class="block">{title && <h3>{title}</h3>}{children}</div>;
