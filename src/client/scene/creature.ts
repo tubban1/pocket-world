@@ -15,7 +15,7 @@ const VERT = /* glsl */ `in vec3 aColor; in vec4 aInfo; in vec2 aTex;
 in float aSkin; flat out float vSkin;
 #endif
 #ifdef FLORA
-in vec2 aPlant; out float vTint;
+in vec2 aPlant; out float vTint; uniform vec4 uFocus; uniform float uReach;
 #endif
 #ifdef ALIVE
 in vec3 aRoot; uniform float uGrow; uniform int uMotion;
@@ -28,7 +28,7 @@ void main(){ vec3 p=position, n=normal; float w=aInfo.w; vG=1.; vP=position; vC=
   float a=(uMotion==0?.2:uMotion==1?1.25:.85)*uSway; p.x+=sin(t*.9+position.y*.8+position.z*.9)*.11*w*a; p.z+=cos(t*.74+position.y*.7+position.x*.9)*.11*w*a; p.y+=sin(t*1.1+position.x*1.3+position.z)*.05*w*a;
 #endif
 #ifdef FLORA
-  vTint=aPlant.x; float t2=uTime*1.1+aPlant.y; float gust=.6+.7*sin(uTime*.35+instanceMatrix[3].x*.4+instanceMatrix[3].z*.3); p.x+=sin(t2+position.y)*.13*w*uSway*gust; p.z+=cos(t2*.8+position.y)*.1*w*uSway*gust; vec4 q=modelMatrix*instanceMatrix*vec4(p,1.); vN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*n);
+  vTint=aPlant.x; float t2=uTime*1.1+aPlant.y; float gust=.6+.7*sin(uTime*.35+instanceMatrix[3].x*.4+instanceMatrix[3].z*.3); p.x+=sin(t2+position.y)*.13*w*uSway*gust; p.z+=cos(t2*.8+position.y)*.1*w*uSway*gust; if(uFocus.w>.01){ vec3 o=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz-cameraPosition, l=uFocus.xyz-cameraPosition; float len=length(l), al=dot(o,l/len), off=length(o-l/len*al), need=uReach*clamp(al/len,0.,1.)+.15; float front=(1.-smoothstep(len*.9,len*1.02,al))*(1.-smoothstep(need,need+.5,off)); p*=1.-front*uFocus.w*.94; } vec4 q=modelMatrix*instanceMatrix*vec4(p,1.); vN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*n);
 #else
 #ifdef BAKED
   vSkin=aSkin; vec3 u0=normalize(position), sd=normalize(cross(u0,vec3(.3,1.,.2))); p+=sd*sin(uTime*.8+dot(position,vec3(1.3,.7,1.9)))*.035*w*uSway;
@@ -79,11 +79,11 @@ void main(){
   if(sk==5){ vec3 r=reflect(-v,n); c+=al*skyward(r,up)*1.4+skyward(r,up)*fr*.6; } else if(sk<=1){ vec3 r=reflect(-v,n); c+=skyward(r,up)*(sk==1?.32:.16)*(.25+fr); } c+=fr*rim*(uRim*.42+al*.5)*(.35+.65*sh);
 #ifdef ALIVE
   if(uOdd.z>.5){ vec3 r=refract(-v,n,.8), s=r*9.+uOdd.z; float st=smoothstep(.80,.92,n3(s*4.)); vec3 neb=mix(vec3(.02,.03,.12),uLightC*.5,fbm(s*.6)*fbm(s*.35+4.)); c=mix(neb*1.2+st*2.,c,.12)+fr*uRim*.8; }
-  c+=(al*.5+uLightC*(.8+.75*pow(1.-fr,3.)*glow))*glow*1.05; float edge=smoothstep(.0,.55,vG)*(1.-smoothstep(.55,1.,vG)); c+=uLightC*edge*2.4*(1.-step(1.,uGrow)); c+=uLightC*fr*uPick*.9;
+  c+=(al*.5+uLightC*(.8+.75*pow(1.-fr,3.)*glow))*glow*1.05; float edge=smoothstep(.0,.55,vG)*(1.-smoothstep(.55,1.,vG)); c+=uLightC*edge*1.15*(1.-step(1.,uGrow)); c+=uLightC*fr*uPick*.9;
 #else
   c+=al*glow*1.9;
 #endif
-  c+=al*uFlash*1.4; float a=op<.99?clamp(op+fr*.55+glow*.35,0.,1.):1.; O=vec4(mute(haze(c,vW)),a); }`;
+  c+=al*uFlash*.8; float a=op<.99?clamp(op+fr*.55+glow*.35,0.,1.):1.; O=vec4(mute(haze(c,vW)),a); }`;
 
 export const creatureShader = (l: Light, o: { defines?: Record<string, string>; uniforms?: Uniforms } & Partial<T.ShaderMaterialParameters>) => surface(l, { side: T.DoubleSide, ...o, vertexShader: VERT, fragmentShader: FRAG, uniforms: { uPhase: { value: 0 }, uSway: { value: 1 }, ...o.uniforms } });
 export function bodyGeometry(b: Body): T.BufferGeometry {

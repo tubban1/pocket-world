@@ -1,0 +1,25 @@
+import { useEffect } from 'preact/hooks';
+import { t } from '../i18n.ts';
+import * as S from '../store.ts';
+import { Birth, Dock, Portrait, Ribbon, Top } from './Hud.tsx';
+import { Icon } from './icons.tsx';
+import { Arena, Carry, EggPage, Gone, Landing, Offline, SharePage, Visit } from './Pages.tsx';
+import { Planet } from './Planet.tsx';
+import { Sheet } from './Sheets.tsx';
+
+/** Keep the subject in the part of the picture nothing covers. */
+function useRoom() {
+  const v = S.view.value, side = !!(S.who.value || S.carry.value || S.panel.value || S.score.value), title = !!S.born.value || S.film.value, made = S.orbs.value.length > 0, page = ['landing', 'egg', 'share', 'gone'].includes(v);
+  useEffect(() => { const set = () => { const wide = innerWidth >= 900 && innerWidth > innerHeight; if (page || title) S.stage?.setInset(wide ? (page ? -0.2 : -0.16) : 0, wide ? 0 : v === 'landing' || v === 'gone' ? 0.2 : 0.22); else if (side) S.stage?.setInset(wide ? 0.15 : 0, wide ? 0.02 : 0.24); else S.stage?.setInset(0, made ? (wide ? 0.13 : 0.18) : 0.05); }; set(); addEventListener('resize', set); return () => removeEventListener('resize', set); }, [side, title, made, page, v, S.raising.value === 1]);
+}
+export function App({ framed }: { framed?: { can: () => boolean; grow: () => void } }) {
+  useRoom(); const v = S.view.value, film = S.film.value, up = S.raising.value, said = S.said.value;
+  useEffect(() => { if (!said) return; const x = setTimeout(() => { if (S.said.value === said) S.said.value = null; }, 2600 + said.text.length * 70); return () => clearTimeout(x); }, [said]);
+  return <div class={`app v-${v}${film ? ' film' : ''}${S.panel.value ? ' has-sheet' : ''}${S.born.value ? ' has-birth' : ''}${S.who.value || S.carry.value || S.score.value ? ' has-side' : ''}`}>
+    <Planet /><div class="bars" aria-hidden="true"><i /><i /></div>
+    {v !== 'offline' && up < 1 && <div class="rising" role="status"><i style={{ '--v': up * 100 }} /><span>{t('loading')}</span></div>}
+    <div class="hud" inert={film || undefined}><Top /><Ribbon /><Arena /><Dock /><Visit /><Portrait /><Carry /></div>
+    <Birth />{v === 'landing' ? <Landing /> : v === 'egg' ? <EggPage /> : v === 'share' && !S.born.value ? <SharePage /> : v === 'gone' ? <Gone /> : v === 'offline' ? <Offline /> : null}
+    <Sheet />{S.caption.value && <p class="caption" role="status">{S.caption.value}</p>}{S.plain.value && v !== 'boot' && <p class="plain-note">{t('no_gl')}</p>}<div class="says" role="status" aria-live="polite">{said && <p key={said.id}>{said.text}</p>}</div>
+    {framed?.can() && <button class="grow" onClick={framed.grow} aria-label={t('full')}><Icon n="wide" /></button>}</div>;
+}

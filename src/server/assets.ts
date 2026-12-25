@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 /** Built files the server itself needs: page shell, MCP App document, card art and fonts. */
 const roots = () => [process.env.ASSET_DIR, join(process.cwd(), 'dist'), join(dirname(fileURLToPath(import.meta.url)), 'dist'), join(dirname(fileURLToPath(import.meta.url)), '../../dist')].filter((x): x is string => !!x);
 const cache = new Map<string, Buffer>();
+export const assetPath = (name: string): string | null => roots().map((r) => join(r, name)).find((f) => existsSync(f)) ?? null;
 export function asset(name: string): Buffer {
   const hit = cache.get(name);
   if (hit) return hit;

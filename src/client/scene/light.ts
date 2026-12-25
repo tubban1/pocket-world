@@ -13,7 +13,7 @@ export type Uniforms = Record<string, T.IUniform>;
 export function makeLight() {
   const u = {
     uTime: { value: 0 }, uNoise: { value: noiseTexture() }, uSun: { value: new T.Vector3(0.5, 0.6, 0.6) }, uSunC: { value: new T.Vector3(1, 1, 1) }, uAmb: { value: new T.Vector3() }, uBounce: { value: new T.Vector3() }, uRim: { value: new T.Vector3() }, uAir: { value: new T.Vector3() },
-    uFog: { value: new T.Vector3(20, 40, 0.8) }, uGlowC: { value: new T.Vector3() }, uShadowM: { value: new T.Matrix4() }, uShadow: { value: null as T.Texture | null }, uSky0: { value: new T.Vector3() }, uSky1: { value: new T.Vector3() }, uSky2: { value: new T.Vector3() }, uFlash: { value: 0 }, uGrey: { value: 0 }, uFocus: { value: new T.Vector4(0, 0, 0, 0) },
+    uFog: { value: new T.Vector3(20, 40, 0.8) }, uGlowC: { value: new T.Vector3() }, uShadowM: { value: new T.Matrix4() }, uShadow: { value: null as T.Texture | null }, uSky0: { value: new T.Vector3() }, uSky1: { value: new T.Vector3() }, uSky2: { value: new T.Vector3() }, uFlash: { value: 0 }, uGrey: { value: 0 }, uFocus: { value: new T.Vector4(0, 0, 0, 0) }, uReach: { value: 1 },
   };
   const set = (m: Mood, sun: T.Vector3, dim = 1) => { u.uSun.value.copy(sun); u.uSunC.value.copy(vec(m.sun)).multiplyScalar(dim); u.uAmb.value.copy(vec(m.ambient)).multiplyScalar(0.35 + 0.65 * dim); u.uBounce.value.copy(vec(m.bounce)); u.uRim.value.copy(vec(m.rim)); u.uAir.value.copy(vec(m.air)); u.uFog.value.z = m.airAmount; u.uGlowC.value.copy(vec(m.sea.glow)); u.uSky0.value.copy(vec(m.sky[0])); u.uSky1.value.copy(vec(m.sky[1])); u.uSky2.value.copy(vec(m.sky[2])); };
   return { u, set };

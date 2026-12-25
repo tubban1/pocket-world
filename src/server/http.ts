@@ -3,7 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { getCookie, setCookie } from 'hono/cookie';
 import { ts } from '../core/app.ts';
 import { sha256, token } from '../core/secrets.ts';
-import { GUEST_ACCESS_PREFIX, InvalidToken, OAUTH_PREFIX, SECRET, accountHash, homeOf, identify, issueGuestAccess, limit, newWorldKey, type Actor } from '../game/auth.ts';
+import { GUEST_ACCESS_PREFIX, InvalidToken, OAUTH_PREFIX, SECRET, accountHash, agentKey, homeOf, identify, issueGuestAccess, limit, newWorldKey, type Actor } from '../game/auth.ts';
 import { drain, ensureMaintenance } from '../game/jobs.ts';
 import type { Call } from '../game/play.ts';
 import { previewGift, viewDiscovery, replayOf, isId } from '../game/social.ts';
@@ -84,7 +84,8 @@ export function createWeb(s: Service, cfg: Config) {
   /** What this browser already has. A plain read: it creates nothing. */
   web.get('/api/me', async (c) => {
     const actor = await caller(c, false), home = await homeOf(app.db.q, actor), w = home ? await readWorld(app.db.q, home) : null; if (actor.guestId && getCookie(c, 'pw_guest')) guestCookie(c, getCookie(c, 'pw_guest')!); // sliding expiry
-    return c.json({ status: 'ok', data: { signed_in: !!actor.accountId, guest: !!actor.guestId, world_id: home, saved: !!w?.owner_account, features: { login: !!cfg.oidc, ai: !!s.provider } } });
+    const [show] = home ? [] : await app.db.q("SELECT id FROM pw.planets WHERE house AND kind='home' AND deleted_at IS NULL ORDER BY md5(id::text || $1) LIMIT 1", [String(Math.floor(app.now() / 3_600_000))]); // someone without a planet watches one of ours meanwhile
+    return c.json({ status: 'ok', data: { signed_in: !!actor.accountId, guest: !!actor.guestId, world_id: home, showcase: show?.id ?? null, mcp_url: `${cfg.baseUrl}/mcp`, saved: !!w?.owner_account, features: { login: !!cfg.oidc, ai: !!s.provider } } });
   });
   /** Give this browser a private secret. Nothing is stored until a planet is made with it. */
   web.post('/api/session', async (c) => {
@@ -93,6 +94,8 @@ export function createWeb(s: Service, cfg: Config) {
   });
   /** For a view that holds the private secret itself (the MCP App): trade it for a short-lived token. */
   web.post('/api/guest/token', async (c) => { const guest = c.req.header('x-pocket-guest') ?? ''; await limit(app, `gtoken:${c.var.ip}`, 60, 60_000); return c.json({ status: 'ok', data: await issueGuestAccess(app, await identify(app, { guestSecret: guest })) }, 200, { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); });
+  /** Let the visitor's own agent act on this planet without giving away the browser's secret. */
+  web.post('/api/agent/key', async (c) => { const actor = await caller(c, true), b: any = await c.req.json().catch(() => ({})); await limit(app, `agentkey:${c.var.ip}`, 20, 3600_000); return c.json({ status: 'ok', data: await agentKey(app, actor, b.revoke === true) }, 200, { 'cache-control': 'no-store' }); });
   /** Both proofs live in this same browser: the guest secret and the signed-in session. */
   web.post('/api/account/keep', async (c) => { const actor = await caller(c, true); if (!actor.accountId) throw new Refusal('need_account'); if (!actor.guestId) throw new Refusal('no_world'); const r = await keepWorld(app, actor.guestId, actor); setCookie(c, 'pw_guest', '', { path: '/', maxAge: 0 }); return c.json({ status: 'ok', data: r }); });
   web.post('/api/account/logout', async (c) => { await caller(c, true); await app.db.q('UPDATE pw.account_sessions SET revoked_at=$2 WHERE secret_hash=$1', [accountHash(getCookie(c, 'pw_account') ?? ''), ts(app.now())]); setCookie(c, 'pw_account', '', { path: '/', maxAge: 0 }); return c.json({ status: 'ok', data: {} }); });
@@ -138,7 +141,7 @@ export function createWeb(s: Service, cfg: Config) {
   web.get('/og/planet.png', async (c) => png(c, await siteCard(c.var.locale), 'public, max-age=86400'));
   web.get('/card/:kind{[es]}/:file{[A-Za-z0-9_-]+\\.png}', async (c) => {
     const id = c.req.param('file').slice(0, -4), l = c.var.locale; await limit(app, `card:${c.var.ip}`, 60, 60_000);
-    try { if (c.req.param('kind') === 'e') { const g = await previewGift(call(c), id); if (g.status !== 'open') throw new Refusal('egg_gone'); return png(c, await eggCard(l, g), 'private, max-age=300'); } return png(c, await lifeCard(l, await viewDiscovery(call(c), id)), 'private, max-age=300'); } catch (e) { if (e instanceof Refusal) return c.json(e.envelope(l), e.reason === 'not_found' ? 404 : 410); throw e; }
+    try { if (c.req.param('kind') === 'e') { const g = await previewGift(call(c), id); if (g.status !== 'open') throw new Refusal('egg_gone'); return png(c, await eggCard(l, g), 'public, max-age=300'); } return png(c, await lifeCard(l, await viewDiscovery(call(c), id)), 'public, max-age=300'); } catch (e) { if (e instanceof Refusal) return c.json(e.envelope(l), e.reason === 'not_found' ? 404 : 410); throw e; }
   });
   return web;
 }

@@ -1,10 +1,10 @@
 import { AURAS, FORMS, MOTIONS, MUTATIONS, MUTATION, OBJECT_FORMS, POWER, POWERS, SKINS, TRAITS, climateTarget, clamp, comfort, fit, hexToHsl, hslToHex, mood, paletteOf, tidyPart, traitKey, wearable, type Aura, type Form, type Genome, type Motion, type Mutation, type ObjectForm, type Part, type Power, type Shape, type Skin, type Trait, SHAPES } from './genome.ts';
 import { AXES, AXIS, BIOME, ELEMENT, ELEMENTS, ringDistance, tension, type Axis, type Climate, type Element, type Text } from './elements.ts';
-import { POWER_OF, blurb, coin, listen, read } from './dream.ts';
+import { cutOf, POWER_OF, blurb, coin, listen, read } from './dream.ts';
 import { int32, pick, rollId, rolls, weighted, type Roll } from './random.ts';
 import { refuse } from './refuse.ts';
 import { RULES, rank, rarityOf, recover, type Rarity } from './rules.ts';
-import { SKIN_OF, mulberry, sketch } from './sketch.ts';
+import { SKIN_OF, carry, mulberry, sketch } from './sketch.ts';
 import { awake, bondKey, type Being, type Effect, type Fact, type Planet, type Region, type Sky, type SkyEvent, type Unit, type Wish } from './state.ts';
 
 /** What a designer may put on the table. Everything is optional, bounded, and only ever changes looks or asks for a power the essences can carry. */
@@ -112,10 +112,10 @@ function conceive(kind: Being['kind'], els: Element[], i: Omit<CreateInput, 'res
   const powers = [...asked.filter((x) => carried.includes(x)), ...carried.filter((x) => !asked.includes(x))].slice(0, Math.max(1, Math.min(room, asked.filter((x) => carried.includes(x)).length || 1)));
   const wantStature = Math.round(clamp(d.stature ?? told.stature, 1, 5)), stature = Math.min(wantStature, els.length === 3 ? 4 : 3);
   if (wantStature > stature) notes.push({ zh: '它想要更大，得先进化几次。', en: 'It wants to be larger; it will have to evolve first.' });
-  const own = shaped(d.parts), skin = oneOf(d.skin, SKINS) ?? told.skin ?? pick(roll('skin'), SKIN_OF[els[0]]);
+  const cut = cutOf(i.concept), own = shaped(d.parts), skin = oneOf(d.skin, SKINS) ?? told.skin ?? pick(roll('skin'), SKIN_OF[els[0]]);
   const g: Genome = {
     v: 1, kind, elements: els, form, skin: skin as Skin, motion: (oneOf(d.motion, MOTIONS) ?? told.motion) as Motion, aura: (oneOf(d.aura, AURAS) ?? told.aura) as Aura, stature,
-    parts: own.length >= 2 ? fit(own) : sketch(form, els, seed), palette: colours(d.palette, paletteOf(els, (roll('hue') - 0.5) * 36)), powers, strength: 1 + rank(rarity) * 0.25, traits: told.traits.filter((x) => TRAITS.includes(x)), mutations: [], seed, generation: 1, stage: 1,
+    parts: own.length >= 2 ? fit(own) : told.bears && kind === 'life' ? fit(carry(sketch(form, els, seed, cut), form, told.bears, seed, form === 'crawler' ? cut : null) as Part[]) : sketch(form, els, seed, cut), palette: colours(d.palette, paletteOf(els, (roll('hue') - 0.5) * 36)), powers, strength: 1 + rank(rarity) * 0.25, traits: told.traits.filter((x) => TRAITS.includes(x)), mutations: [], seed, generation: 1, stage: 1,
   };
   for (const [n, m] of mutationsFor(arena ? 'common' : rarity, t === 'clash', [], roll).entries()) mutate(g, m, seed + n);
   return { genome: g, rarity: arena ? 'common' : rarity, notes };
@@ -161,6 +161,8 @@ export function create(t: Turn, kind: Being['kind'], i: CreateInput) {
   return { draw: index, being: b, spent: els, tension: tension(els), climate: shift(was, p.climate), notes: born.notes };
 }
 export const compatible = (g: Genome, e: Element) => g.elements.some((x) => ringDistance(x, e) < 4);
+/** Worn directly on the body, both pieces. */
+const WINGED = new Set(['moth', 'whale']);
 export function evolve(t: Turn, i: EvolveInput) {
   const { p } = t, b = beingOf(p, i.entity_id), u = p.units.find((x) => x.id === i.resource_id) ?? refuse('gone_unit'), g = b.genome;
   if (b.status !== 'awake') refuse('asleep');
@@ -178,9 +180,9 @@ export function evolve(t: Turn, i: EvolveInput) {
   if (got) g.powers = [...g.powers, got].slice(-3);
   if (h.skins[0]) g.skin = h.skins[0]; if (h.motions[0]) g.motion = h.motions[0]; if (h.auras[0]) g.aura = h.auras[0];
   // New growth: what the designer drew, or a graft in the handwriting of the essence it just took in.
-  const own = shaped(i.design?.parts).slice(0, 3), graft = own.length ? own : [sketch(g.kind === 'life' ? pick(roll('graft'), FORMS) : pick(roll('graft'), OBJECT_FORMS), [e, ...g.elements], seed)[1 + Math.floor(roll('limb') * 3)]].filter((x): x is Part => !!x);
+  const own = shaped(i.design?.parts).slice(0, 3), worn = own.length || g.kind !== 'life' ? undefined : h.forms.find((f) => f !== g.form), graft = own.length ? own : worn ? carry([], g.form, worn, seed).map((x, n) => tidyPart(x, n + 1)) : [sketch(g.kind === 'life' ? pick(roll('graft'), FORMS) : pick(roll('graft'), OBJECT_FORMS), [e, ...g.elements], seed)[1 + Math.floor(roll('limb') * 3)]].filter((x): x is Part => !!x);
   if (g.parts.length + graft.length > 12) g.parts = g.parts.slice(0, 12 - graft.length);
-  const base = g.parts.length; g.parts = fit([...g.parts.map((x, n) => (n ? { ...x, size: x.size * 1.05 } : { ...x, size: x.size * 1.06 })), ...graft.map((x, n) => ({ ...x, on: own.length && x.on > 0 ? base + Math.min(x.on, n - 1) : 0, along: own.length ? x.along : false }))]);
+  const base = g.parts.length; g.parts = fit([...g.parts.map((x, n) => (n ? { ...x, size: x.size * 1.05 } : { ...x, size: x.size * 1.06 })), ...graft.map((x, n) => (worn ? { ...x, on: n && x.on >= 0 && !WINGED.has(worn) ? base + Math.min(x.on, n - 1) : 0 } : { ...x, on: own.length && x.on > 0 ? base + Math.min(x.on, n - 1) : 0, along: own.length ? x.along : false }))]);
   const mixed = paletteOf([e, ...g.elements]); g.palette = colours(i.design?.palette, [g.palette[0], g.palette[1], mixed[2]]);
   g.strength = Math.min(2.5, Math.round((g.strength + 0.2 + rank(rarity) * 0.15) * 100) / 100);
   const gained = mutationsFor(rarity, tension(g.elements) === 'clash', g.mutations, roll); for (const [n, m] of gained.entries()) mutate(g, m, seed + n);
@@ -312,8 +314,8 @@ export function tick(t: Turn): SkyEvent | null {
 
 // ── Lives that cross between planets ────────────────────────────────────────────────────────────
 /** Two parents, one child: body from one, crown from the other, colours from both, and a mutation of its own. */
-export function cross(a: Genome, b: Genome, roll: Roll, native?: Element): Birth {
-  const seed = int32(roll('body')), [m, o] = roll('mother') < 0.5 ? [a, b] : [b, a], els = [...new Set([m.elements[0], o.elements[0], ...(native ? [native] : [m.elements[1] ?? o.elements[1] ?? m.elements[0]])])].slice(0, 3), rarity = rarityOf(roll('rarity'));
+export function cross(a: Genome, b: Genome, roll: Roll, native?: Element, heir = false): Birth {
+  const seed = int32(roll('body')), [m, o] = heir || roll('mother') < 0.5 ? [a, b] : [b, a], els = [...new Set([m.elements[0], o.elements[0], ...(native ? [native] : [m.elements[1] ?? o.elements[1] ?? m.elements[0]])])].slice(0, 3), rarity = rarityOf(roll('rarity'));
   const trunk = m.parts.slice(0, Math.max(2, Math.ceil(m.parts.length * 0.6))), limbs = o.parts.filter((x, i) => i > 0 && x.on <= 0).slice(0, 4), body = [...trunk, ...limbs.map((x) => ({ ...x, on: 0 }))];
   const carried = new Set(els.flatMap((e) => POWER_OF[e])), powers = [...new Set([...m.powers, ...o.powers])].filter((x) => carried.has(x)).slice(0, 2);
   const g: Genome = { v: 1, kind: 'life', elements: els, form: m.kind === 'life' ? m.form : pick(roll('form'), FORMS), skin: roll('skin') < 0.6 ? m.skin : o.skin, motion: roll('motion') < 0.5 ? m.motion : o.motion, aura: o.aura !== 'none' ? o.aura : m.aura, stature: clamp(Math.round((m.stature + o.stature) / 2), 1, 3), parts: fit(body), palette: [m.palette[0], o.palette[0], native ? ELEMENT[native].bright : o.palette[2]], powers: powers.length ? powers : [POWER_OF[els[0]][0]], strength: 1 + rank(rarity) * 0.25, traits: [...new Set([...m.traits.slice(0, 2), ...o.traits.slice(0, 2)])], mutations: [], seed, generation: Math.max(a.generation, b.generation) + 1, stage: 1 };
@@ -323,7 +325,7 @@ export function cross(a: Genome, b: Genome, roll: Roll, native?: Element): Birth
 /** An egg only becomes someone where it hatches: the ground it lands on is its other parent. */
 export function hatch(t: Turn, parent: { id: string; genome: Genome }, egg: { id: string; seed: string }): Being {
   const { p } = t, roll = rolls(egg.seed, 1, p.rule), native = BIOME[p.biome].native, r = pick(roll('place'), p.regions), ground: Genome = { ...parent.genome, elements: [r.leans[0], native], form: pick(roll('groundform'), FORMS), parts: sketch(pick(roll('groundform'), FORMS), [r.leans[0], native], int32(roll('ground'))), palette: paletteOf([r.leans[0], native]), skin: pick(roll('groundskin'), SKIN_OF[r.leans[0]]), powers: POWER_OF[r.leans[0]].slice(0, 2), generation: 0 };
-  const born = cross(parent.genome, ground, roll, native), b = settleIn(t, born.genome, { rarity: born.rarity, title: coin(born.genome), story: blurb(born.genome), region: r.id, origin: 'egg', parents: [parent.id], label: `egg:${egg.id}`, roll });
+  const born = cross(parent.genome, ground, roll, native, true), b = settleIn(t, born.genome, { rarity: born.rarity, title: coin(born.genome), story: blurb(born.genome), region: r.id, origin: 'egg', parents: [parent.id], label: `egg:${egg.id}`, roll });
   t.fact('hatched', [b.id], { title: b.title, region: b.region, elements: b.genome.elements, rarity: b.rarity }); breathe(t); return b;
 }
 /** When two planets meet, both take home the same child. */

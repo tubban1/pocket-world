@@ -9,8 +9,10 @@ const LIMB: Record<Element, Shape[]> = { seed: ['tendril', 'trunk'], tide: ['ten
 export const SKIN_OF: Record<Element, Skin[]> = { seed: ['bark', 'velvet'], tide: ['jelly', 'scale'], moon: ['velvet', 'jelly'], wind: ['plume', 'cloud'], crystal: ['glass', 'glass'], ember: ['ember', 'stone'], bolt: ['metal', 'scale'], echo: ['velvet', 'jelly'] };
 
 type P = Partial<Part> & { shape: Shape };
+/** Finer hints about a body: a deer has antlers, a fox has ears, a crane has a neck, a bear has weight, a dragon has wings. */
+export type Cut = 'horned' | 'eared' | 'tall' | 'heavy' | 'dragon' | 'snake' | 'domed';
 /** The free rules' own handwriting: a well-proportioned body for each form, varied by seed and flavoured by its essences. */
-export function sketch(form: Form | ObjectForm, els: Element[], seed: number): Part[] {
+export function sketch(form: Form | ObjectForm, els: Element[], seed: number, cut: Cut | null = null): Part[] {
   const r = mulberry(seed), n = (a: number, b: number) => a + r() * (b - a), i = (a: number, b: number) => Math.round(n(a, b)), of = <T>(l: readonly T[]) => l[Math.floor(r() * l.length)];
   const [e0, e1 = e0, e2 = e1] = els, crown = of(CROWN[e0]), second = of(CROWN[e1]), limb = of(LIMB[e1]);
   const plans: Record<Form | ObjectForm, () => P[]> = {
@@ -33,23 +35,33 @@ export function sketch(form: Form | ObjectForm, els: Element[], seed: number): P
       { shape: of(['petal', 'orb', second]), on: 0, count: 12, at: 0.05, tilt: -20, size: 0.34, stretch: 1.2, tint: 2, glow: 0.5 },
       { shape: 'ring', on: 0, at: 0.55, tilt: 90, size: n(1.7, 2.1), stretch: 1, tint: 2, glow: 0.6 },
     ],
-    serpent: () => [
-      { shape: 'trunk', size: 1.25, stretch: 5, curl: n(0.72, 1), tilt: n(18, 38), tint: 0 },
-      { shape: of([second, 'petal', 'spire']), on: 0, count: i(9, 12), along: true, at: 0.08, turn: 0, tilt: 22, size: 0.62, stretch: 1.35, tint: 1, glow: 0.25 },
-      { shape: 'drop', on: 0, at: 1, tilt: 90, size: 1.05, stretch: 1.25, tint: 0 },
-      { shape: 'eye', on: 2, count: 2, at: 0.52, turn: 90, tilt: 12, size: 0.3, tint: 2, glow: 0.9 },
-      { shape: limb === 'shard' ? 'horn' : limb, on: 2, count: i(2, 4), at: 0.3, tilt: -35, size: 1.05, stretch: 3, curl: 0.6, tint: 2, glow: 0.35 },
-      { shape: 'wing', on: 0, count: 2, at: 0.62, turn: 90, tilt: 18, size: 1.15, stretch: 1.3, tint: 1, glow: 0.15 },
-    ],
-    strider: () => [
-      { shape: of(['drop', 'orb', 'shell']), size: 1.15, stretch: n(1, 1.45), tilt: n(8, 30), tint: 0 },
-      { shape: 'horn', on: 0, count: i(2, 3), along: true, at: 0.12, turn: 98, tilt: -6, size: n(1.7, 2.3), stretch: 5, curl: -0.42, tint: 1 },
-      { shape: 'horn', on: 0, count: i(2, 3), along: true, at: 0.12, turn: -98, tilt: -6, size: n(1.7, 2.3), stretch: 5, curl: -0.42, tint: 1 },
-      { shape: 'orb', on: 0, at: 0.98, tilt: 74, size: 0.62, stretch: 1.05, tint: 0 },
-      { shape: 'eye', on: 3, count: 2, at: 0.6, turn: 90, tilt: 25, size: 0.3, tint: 2, glow: 0.9 },
-      { shape: second, on: 0, count: i(4, 7), at: 0.72, tilt: 48, size: n(0.75, 1.15), stretch: 1.7, curl: 0.3, tint: 1, glow: 0.2 },
-      { shape: 'lantern', on: 3, at: 1, tilt: 80, size: 0.24, tint: 2, glow: 1 },
-    ],
+    serpent: () => {
+      const winged = cut === 'dragon' || (cut !== 'snake' && r() < 0.35);
+      return [
+        { shape: 'trunk', size: n(1.55, 1.8), stretch: 5, curl: n(0.74, 0.95), tilt: n(20, 34), tint: 0 },
+        { shape: 'horn', on: 0, at: 0.02, turn: 0, tilt: -82, size: n(2, 2.3), stretch: 4.6, curl: n(0.3, 0.62), tint: 0 },
+        { shape: 'drop', on: 0, at: 1, tilt: 86, size: 0.86, stretch: 1.55, tint: 0 },
+        { shape: 'eye', on: 2, count: 2, at: 0.5, turn: 78, tilt: 14, size: 0.24, tint: 2, glow: 0.9 },
+        { shape: of([second === 'ring' ? 'petal' : second, 'petal', 'spire']), on: 0, count: i(9, 12), along: true, at: 0.04, turn: 0, tilt: -14, size: 0.72, stretch: 1.5, tint: 1, glow: 0.25 },
+        { shape: 'horn', on: 2, count: 2, at: 0.3, turn: 78, tilt: -44, size: winged ? 0.72 : 0.42, stretch: 4, curl: 0.4, tint: 2, glow: 0.3 },
+        winged ? { shape: 'wing', on: 0, count: 2, at: 0.42, turn: 90, tilt: -16, size: 1.75, stretch: 1.4, tint: 1, glow: 0.18 } : { shape: limb === 'shard' ? 'spire' : limb, on: 1, count: i(3, 5), at: 0.93, tilt: 30, size: 0.75, stretch: 2.4, curl: 0.3, tint: 2, glow: 0.45 },
+        { shape: 'tendril', on: 2, count: 2, at: 0.86, turn: 90, tilt: -10, size: 0.8, stretch: 5, curl: -0.4, tint: 2, glow: 0.5 },
+      ];
+    },
+    strider: () => {
+      const kind = cut === 'horned' || cut === 'eared' || cut === 'tall' || cut === 'heavy' ? cut : of(['horned', 'eared', 'tall', 'heavy'] as const), heavy = kind === 'heavy', tall = kind === 'tall', leg = heavy ? 0.72 : tall ? 1.05 : n(0.78, 0.92), girth = heavy ? 1.5 : 1.12, gear = second === 'ring' || second === 'bell' || second === 'orb' ? 'petal' : second;
+      return [
+        { shape: 'orb', size: girth * n(1.06, 1.18), stretch: heavy ? 1.55 : n(1.9, 2.3), tilt: heavy ? 4 : n(4, 12), tint: 0 },
+        { shape: heavy ? 'trunk' : 'horn', on: 0, count: 2, along: true, at: 0.14, turn: 150, tilt: -2, size: leg, stretch: heavy ? 2.8 : 4.6, curl: -0.08, tint: heavy ? 0 : 1 },
+        { shape: heavy ? 'trunk' : 'horn', on: 0, count: 2, along: true, at: 0.14, turn: -150, tilt: -2, size: leg, stretch: heavy ? 2.8 : 4.6, curl: -0.08, tint: heavy ? 0 : 1 },
+        { shape: 'trunk', on: 0, at: 0.88, turn: 0, tilt: heavy ? 58 : n(24, 38), size: tall ? 0.92 : heavy ? 0.7 : 0.66, stretch: tall ? 4.6 : heavy ? 1.6 : 2.6, curl: -0.1, tint: 0 },
+        { shape: 'drop', on: 3, at: 0.94, turn: 180, tilt: 22, size: heavy ? 0.78 : 0.58, stretch: heavy ? 1.3 : 1.7, tint: 0 },
+        { shape: 'eye', on: 4, count: 2, at: 0.5, turn: 80, tilt: 14, size: heavy ? 0.17 : 0.18, tint: 2, glow: 0.9 },
+        kind === 'horned' ? { shape: 'horn', on: 4, count: 2, at: 0.34, turn: 82, tilt: -26, size: n(0.72, 0.92), stretch: 4.8, curl: n(0.4, 0.56), tint: 2, glow: 0.15 } : { shape: heavy ? 'petal' : 'leaf', on: 4, count: 2, at: 0.36, turn: 62, tilt: -22, size: heavy ? 0.62 : 0.46, stretch: heavy ? 1.1 : 1.9, curl: 0.4, tint: 1, glow: 0.1 },
+        kind === 'horned' ? { shape: gear === 'shard' ? 'shard' : gear === 'horn' || gear === 'spire' ? 'horn' : gear, on: 6, count: 4, along: true, at: 0.3, turn: 0, tilt: 28, size: 0.32, stretch: 2.4, curl: 0.3, tint: 2, glow: 0.4 } : { shape: heavy ? 'trunk' : gear, on: heavy ? 4 : 3, count: heavy ? 1 : i(4, 6), along: !heavy, at: heavy ? 0.8 : 0.12, turn: 0, tilt: heavy ? 80 : -24, size: heavy ? 0.62 : 0.42, stretch: heavy ? 4 : 1.7, curl: heavy ? -0.5 : 0.2, tint: heavy ? 0 : 2, glow: heavy ? 0 : 0.3 },
+        { shape: tall || heavy ? 'tendril' : of(['frond', 'drop', 'ribbon']), on: 0, at: 0.05, turn: 0, tilt: -52, size: tall || heavy ? 0.6 : 0.82, stretch: 2.8, curl: -0.4, tint: 1, glow: 0.25 },
+      ];
+    },
     moth: () => [
       { shape: 'drop', size: 0.75, stretch: 2.1, tilt: n(35, 62), tint: 0 },
       { shape: 'wing', on: 0, count: 1, at: 0.7, turn: 90, tilt: 24, size: n(2, 2.4), stretch: 1.3, curl: 0.2, tint: 1, glow: 0.22 },
@@ -106,7 +118,16 @@ export function sketch(form: Form | ObjectForm, els: Element[], seed: number): P
       { shape: 'ring', on: 0, at: 0.5, tilt: n(20, 50), size: n(1.4, 1.8), stretch: 1, tint: 1, glow: 0.6 },
       { shape: 'ribbon', on: 0, count: i(3, 5), at: 0.05, tilt: -76, size: 2.1, stretch: 5, curl: 0.5, tint: 1, glow: 0.45 },
     ],
-    crawler: () => [
+    crawler: () => cut === 'domed' ? [
+      { shape: 'bell', size: n(1.75, 1.95), stretch: n(0.62, 0.8), tilt: 90, tint: 1, glow: 0.05 },
+      { shape: 'orb', on: -1, at: 0.42, size: 1.55, stretch: 0.42, tilt: 90, tint: 0 },
+      { shape: 'trunk', on: 1, count: 4, at: 0.36, turn: 45, tilt: -40, size: n(0.62, 0.72), stretch: 2.1, curl: -0.12, tint: 0 },
+      { shape: 'trunk', on: 1, at: 0.56, turn: 0, tilt: 24, size: 0.62, stretch: n(2.6, 3.4), curl: 0.16, tint: 0 },
+      { shape: 'drop', on: 3, at: 0.92, turn: 180, tilt: 46, size: 0.66, stretch: 1.35, tint: 0 },
+      { shape: 'eye', on: 4, count: 2, at: 0.52, turn: 78, tilt: 14, size: 0.19, tint: 2, glow: 0.9 },
+      { shape: 'horn', on: 1, at: 0.5, turn: 180, tilt: -6, size: 0.6, stretch: 3, curl: 0.3, tint: 0 },
+      { shape: second === 'ring' || second === 'wing' ? 'petal' : second, on: 0, count: i(6, 8), at: 0.5, tilt: 26, size: 0.46, stretch: 1.2, tint: 2, glow: 0.25 },
+    ] : [
       { shape: 'trunk', size: 1.5, stretch: n(2, 2.7), curl: n(0.15, 0.4), tilt: 8, tint: 0 },
       { shape: of(['petal', 'shell', 'leaf', 'shard']), on: 0, count: i(7, 9), along: true, at: 0.05, turn: 0, tilt: 28, size: 1.05, stretch: 1.1, tint: 1, glow: 0.12 },
       { shape: 'horn', on: 0, count: i(5, 7), along: true, at: 0.08, turn: 82, tilt: -8, size: 1.15, stretch: 4, curl: -0.6, tint: 0 },
@@ -156,4 +177,28 @@ export function sketch(form: Form | ObjectForm, els: Element[], seed: number): P
   };
   const parts = plans[form](); void e2;
   return fit(parts as Part[]);
+}
+
+/** Long bodies carry things on their backs; upright ones hold them near the top. */
+const BACK: Partial<Record<Form | ObjectForm, number>> = { strider: 0, serpent: 180, moth: 0, whale: 0, crawler: 0, arch: 180 };
+/** "A deer with a forest on its back": the second thing named in a wish grows on the first as a real part of the body. */
+export function carry(body: Part[], form: Form | ObjectForm, what: Form, seed: number, cut: Cut | null = null): P[] {
+  const parts = body.slice(0, 9);
+  const r = mulberry(seed ^ 0x2c1b), n = (a: number, b: number) => a + r() * (b - a), long = cut === 'domed' ? undefined : BACK[form], at = parts.length, big = form === 'whale' || form === 'shell' ? 1.25 : 1;
+  const root = (p: P, count: number): P => (long === undefined ? { ...p, on: 0, count, at: 0.88, tilt: n(46, 62), turn: n(0, 60) } : { ...p, on: 0, count, along: count > 1, at: count > 1 ? 0.3 : 0.55, turn: long, tilt: 6 }), k = (v: number) => v * big;
+  const plans: Record<Form, () => P[]> = {
+    tree: () => [root({ shape: 'trunk', size: k(0.7), stretch: 3.4, curl: n(-0.2, 0.2), tint: 0 }, 4), { shape: 'leaf', on: at, count: 7, at: 0.94, tilt: n(22, 46), size: k(0.85), stretch: 1.5, curl: 0.35, tint: 1, glow: 0.12 }, { shape: 'lantern', on: at, count: 1, at: 0.62, tilt: -50, size: 0.2, tint: 2, glow: 1 }],
+    bloom: () => [root({ shape: 'tendril', size: k(0.9), stretch: 4, tint: 0 }, 4), { shape: 'petal', on: at, count: 6, at: 1, tilt: 24, size: k(0.62), stretch: 1.5, curl: -0.3, tint: 1, glow: 0.15 }, { shape: 'lantern', on: at, at: 1, tilt: 90, size: 0.22, tint: 2, glow: 1 }],
+    medusa: () => [root({ shape: 'tendril', size: k(1.1), stretch: 5, tint: 1, glow: 0.3 }, 3), { shape: 'bell', on: at, at: 1, tilt: 90, size: k(0.95), stretch: 0.8, tint: 1, glow: 0.35 }, { shape: 'ribbon', on: at + 1, count: 4, at: 0.05, tilt: -80, size: 0.8, stretch: 4, curl: 0.3, tint: 2, glow: 0.35 }],
+    serpent: () => [root({ shape: 'trunk', size: k(0.62), stretch: 5, curl: 0.95, tint: 0 }, 2), { shape: 'drop', on: at, at: 1, tilt: 90, size: 0.5, stretch: 1.3, tint: 0 }, { shape: 'eye', on: at + 1, count: 2, at: 0.55, turn: 90, tilt: 12, size: 0.17, tint: 2, glow: 0.9 }],
+    strider: () => [{ shape: 'horn', on: 0, count: 2, at: 0.95, turn: 62, tilt: 44, size: k(1.45), stretch: 5, curl: 0.35, tint: 1 }, { shape: 'horn', on: at, count: 3, along: true, at: 0.35, turn: 0, tilt: 34, size: 0.7, stretch: 4, curl: 0.4, tint: 1 }, { shape: 'lantern', on: at + 1, at: 1, tilt: 90, size: 0.12, tint: 2, glow: 1 }],
+    moth: () => [{ shape: 'wing', on: 0, count: 1, at: 0.62, turn: 78, tilt: 34, size: k(2), stretch: 1.4, curl: 0.2, tint: 1, glow: 0.25 }, { shape: 'wing', on: 0, count: 1, at: 0.62, turn: -78, tilt: 34, size: k(2), stretch: 1.4, curl: -0.2, tint: 1, glow: 0.25 }],
+    spire: () => [root({ shape: 'shard', size: k(1.05), stretch: 2.8, tint: 2, glow: 0.35 }, 5), { shape: 'shard', on: at, count: 2, at: 0.1, tilt: 48, size: k(0.6), stretch: 2.4, tint: 1, glow: 0.25 }],
+    shell: () => [root({ shape: 'shell', size: k(1.35), stretch: 1, tint: 1, glow: 0.08 }, 1)],
+    choir: () => [root({ shape: 'trunk', size: k(0.6), stretch: 3.6, curl: n(-0.3, 0.3), tint: 0 }, 5), { shape: 'bell', on: at, at: 1, tilt: 90, size: k(0.78), stretch: 0.7, tint: 1, glow: 0.35 }, { shape: 'lantern', on: at, at: 0.9, tilt: -60, size: 0.15, tint: 2, glow: 1 }],
+    whale: () => [{ shape: 'wing', on: 0, count: 2, at: 0.45, turn: 90, tilt: -10, size: k(1.5), stretch: 1.7, curl: 0.3, tint: 1, glow: 0.12 }, { shape: 'petal', on: 0, count: 2, at: 0.02, turn: 90, tilt: -50, size: k(1.1), stretch: 1.7, curl: 0.4, tint: 1, glow: 0.12 }],
+    wisp: () => [root({ shape: 'tendril', size: k(0.95), stretch: 5, curl: 0.3, tint: 0 }, 5), { shape: 'lantern', on: at, at: 1, tilt: 90, size: k(0.42), tint: 2, glow: 1 }, { shape: 'petal', on: at, count: 4, at: 0.96, tilt: 52, size: 0.38, stretch: 2, curl: -0.3, tint: 2, glow: 0.6 }],
+    crawler: () => [root({ shape: 'shell', size: k(0.8), stretch: 0.7, tint: 0 }, 4), { shape: 'horn', on: at, count: 2, at: 0.5, turn: 90, tilt: 20, size: 0.6, stretch: 3, curl: -0.4, tint: 1 }],
+  };
+  return [...parts, ...plans[what]()];
 }

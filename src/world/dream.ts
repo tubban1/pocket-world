@@ -1,15 +1,16 @@
 import { ELEMENT, type Element, type Locale, type Text } from './elements.ts';
 import { AURAS, FORMS, POWER, clamp, type Aura, type Form, type Genome, type Motion, type ObjectForm, type Power, type Skin, type Trait, TRAITS, OBJECT_FORMS } from './genome.ts';
-import { mulberry } from './sketch.ts';
+import { mulberry, type Cut } from './sketch.ts';
 
 /** What the free rules can hear in a sentence. Words only suggest looks and leanings; they can never ask for luck or goods. */
 export interface Hints { forms: Form[]; objects: ObjectForm[]; skins: Skin[]; motions: Motion[]; auras: Aura[]; traits: Trait[] }
 const FORM_WORDS: [Form, RegExp][] = [
-  ['tree', /树|木|森|枝|藤|榕|松|\btree|\boak|\bwillow|\bvine|\bbranch/i], ['medusa', /水母|伞|jelly|medusa|umbrella/i], ['serpent', /蛇|龙|蛟|鳗|蜿蜒|serpent|snake|dragon|\beel|wyrm/i],
-  ['strider', /鹿|马|狼|狐|猫|行者|长腿|高脚|兽|\bdeer|\bwolf|\bfox|\bcat|\bhorse|strider|walker|beast|\bcrane|heron/i], ['moth', /蝶|蛾|鸟|蜂|蜻蜓|翅|羽|moth|butterfl|\bbird|\bbee|wing|dragonfly|\bowl/i],
-  ['bloom', /花|莲|荷|玫瑰|绽|兰|菊|flower|bloom|lotus|rose|orchid|blossom|lily/i], ['spire', /水晶|晶体|晶簇|冰柱|尖塔|石英|crystal|quartz|\bshard|icicle|spike/i], ['shell', /螺|贝|壳|蜗|龟|shell|snail|nautilus|turtle|\bclam/i],
-  ['choir', /蘑菇|菌|珊瑚|苔|群落|合唱|mushroom|fung|coral|\bmoss|colony|choir|cluster/i], ['whale', /鲸|鱼|鳐|海豚|鲨|whale|\bfish|\bray\b|dolphin|shark|leviathan/i], ['wisp', /火|焰|灯|灵|精灵|幽|鬼|星|flame|\bfire|wisp|spirit|ghost|\blamp|\bstar|\bsoul/i],
-  ['crawler', /虫|甲|蟹|蝎|蜈蚣|犀|蜥|beetle|\bcrab|insect|\bbug|centipede|lizard|scorpion|armadillo|\bants?\b/i],
+  ['tree', /树|森林|森|林|木|枝|藤|榕|松|柳|竹|\btrees?\b|\boaks?\b|\bwillow|\bvines?\b|\bbranch|\bforests?\b|\bwoods\b|\bpines?\b|bamboo/gi], ['medusa', /水母|伞|章鱼|乌贼|墨鱼|海葵|jellyfish|jelly|medusa|umbrella|octopus|squid|anemone/gi], ['serpent', /蛇|龙|蛟|鳗|蚯蚓|蜿蜒|serpent|snake|dragon|\beels?\b|wyrm|worm/gi],
+  ['strider', /鹿|马|狼|狐狸|狐|猫|犬|狗|羊|牛|象|熊|虎|豹|狮|兔|鼠|鹤|鹭|骆驼|长颈鹿|猴|巨人|机器人|行者|旅人|长腿|高脚|野兽|兽|\bdeer|\belk|\bwol(?:f|ves)|\bfox|\bcats?\b|\bdogs?\b|\bhorse|\bbears?\b|\blions?\b|\btigers?\b|\brabbit|\bhares?\b|elephant|giraffe|\bgoats?\b|\bsheep|\bbulls?\b|\bstags?\b|strider|walker|beast|\bcranes?\b|heron|\brobot|\bgiants?\b/gi],
+  ['moth', /萤火虫|蝴蝶|蝶|蛾|鸟|鹰|雀|鸦|燕|凤凰|猫头鹰|蝙蝠|蜜蜂|蜂|蜻蜓|翅膀|翅|羽|moths?\b|butterfl|\bbirds?\b|\bbees?\b|\bwings?\b|dragonfl|firefl|\bowls?\b|\bravens?\b|\bcrows?\b|\beagle|phoenix|\bbats?\b|swallow/gi],
+  ['bloom', /花|草|莲|荷|玫瑰|绽|兰|菊|向日葵|flower|\bblooms?\b|lotus|\broses?\b|orchid|blossom|\bgardens?\b|meadow|\bgrass|\blil(?:y|ies)|sunflower/gi], ['spire', /水晶|晶体|晶簇|晶石|冰柱|冰川|尖塔|石英|crystals?\b|quartz|\bshards?\b|icicle|\bspikes?\b|glacier/gi], ['shell', /螺|贝|壳|蜗牛|蜗|shells?\b|snail|nautilus|\bclams?\b/gi],
+  ['choir', /蘑菇|菌|珊瑚|苔|群落|合唱|海星|mushroom|fung|corals?\b|\bmoss|colony|choir|starfish/gi], ['whale', /鲸鱼|鲸|鱼|鳐|海豚|鲨|海豹|whales?\b|\bfish(?:es)?\b|\brays?\b|dolphin|shark|leviathan|\bseals?\b|manta/gi], ['wisp', /火焰|火|焰|灯|精灵|灵|幽|鬼|星|太阳|月亮|flames?\b|\bfires?\b|wisps?\b|spirits?\b|ghosts?\b|\blamps?\b|lantern|\bstars?\b|\bsouls?\b|\bsuns?\b|\bmoons?\b/gi],
+  ['crawler', /乌龟|龟|甲虫|虫|甲|turtle|tortoise|蟹|蝎|蜈蚣|犀牛|犀|蜥蜴|蜥|蜘蛛|蛙|山|岛|beetle|\bcrabs?\b|insect|\bbugs?\b|centipede|lizard|scorpion|armadillo|\bants?\b|spider|\bfrogs?\b|toad|mountain|\bislands?\b|\bhills?\b/gi],
 ];
 const OBJECT_WORDS: [ObjectForm, RegExp][] = [['beacon', /灯塔|灯|塔|beacon|lighthouse|tower|\blamp/i], ['arch', /拱|门|桥|arch|gate|bridge|portal/i], ['bell', /钟|铃|铎|bell|chime|gong/i], ['well', /井|泉|池|盆|well|spring|fountain|pool|basin/i], ['nest', /巢|窝|床|篮|nest|cradle|basket|bed/i], ['obelisk', /碑|柱|石|方尖|镜|钟表|obelisk|monolith|pillar|stone|mirror|clock/i]];
 const SKIN_WORDS: [Skin, RegExp][] = [['jelly', /果冻|透明|水做|胶|jelly|gel|slime|watery/i], ['glass', /玻璃|水晶|冰|琉璃|glass|crystal|\bice|quartz/i], ['bark', /树皮|木|藤|bark|wood|root/i], ['stone', /石|岩|陶|stone|rock|clay|granite|marble/i], ['velvet', /绒|毛茸|软|velvet|fur|soft|fluffy|moss/i], ['metal', /金属|铜|铁|银|金|机械|metal|brass|iron|silver|gold|copper|mechan|clockwork/i], ['plume', /羽|绒毛|feather|plume|down/i], ['ember', /熔|岩浆|火|烧|炭|lava|magma|molten|ember|burn|coal|fire/i], ['cloud', /云|雾|烟|棉|cloud|mist|fog|smoke|cotton/i], ['scale', /鳞|甲|scale|armou?r|plated/i]];
@@ -24,7 +25,25 @@ const TRAIT_WORDS: [Trait, RegExp][] = [
   ['ancient', /古|老|远古|千年|化石|ancient|old|fossil|eternal|elder/i], ['mirrored', /镜|映|反射|mirror|reflect/i], ['fruiting', /果|种子|结|fruit|seed|berr|nectar|honey/i], ['wandering', /漫游|流浪|旅|迁|wander|roam|travel|nomad|migrat/i],
 ];
 const heard = <T>(s: string, table: [T, RegExp][]) => table.map(([v, re]) => [v, s.search(re)] as const).filter(([, at]) => at >= 0).sort((a, b) => a[1] - b[1]).map(([v]) => v);
-export function listen(text: string): Hints { return { forms: heard(text, FORM_WORDS), objects: heard(text, OBJECT_WORDS), skins: heard(text, SKIN_WORDS), motions: heard(text, MOTION_WORDS), auras: heard(text, AURA_WORDS), traits: heard(text, TRAIT_WORDS) }; }
+const CUTS: [Cut, RegExp][] = [
+  ['domed', /龟|turtle|tortoise/i],
+  ['dragon', /龙|蛟|dragon|wyrm/i], ['snake', /蛇|鳗|蚯蚓|snake|serpent|\beels?\b|worm/i], ['tall', /鹤|鹭|长颈鹿|骆驼|长腿|高脚|crane|heron|giraffe|camel|stilt/i], ['horned', /鹿|羊|牛|角|\bdeer|\belk|\bstag|\bgoat|\bsheep|\bbull|antler|horn/i],
+  ['heavy', /象|熊|巨人|机器人|elephant|\bbear|giant|robot|mammoth/i], ['eared', /狼|狐|猫|犬|狗|虎|豹|狮|兔|鼠|马|猴|\bwol|\bfox|\bcat|\bdog|tiger|lion|rabbit|\bhare|horse|mouse/i],
+];
+/** Which kind of walker or serpent the sentence means, if it says. */
+export const cutOf = (text: string): Cut | null => CUTS.find(([, re]) => re.test(text))?.[0] ?? null;
+/**
+ * Which body a wish is about. Chinese puts the thing itself last in its phrase, English puts it last before "with", "that", "of"…
+ * so "一只背着森林的老鹿" and "an old deer with a forest on its back" are both a deer first and a forest second.
+ */
+function bodies(text: string): Form[] {
+  const all = FORM_WORDS.flatMap(([form, re]) => [...text.matchAll(re)].map((m) => ({ form, at: m.index, end: m.index + m[0].length }))), hits = all.filter((x) => !all.some((y) => y !== x && y.at <= x.at && y.end >= x.end && y.end - y.at > x.end - x.at)); if (!hits.length) return [];
+  const stops = [...text.matchAll(/[，。；！？、,.;!?:：\n]|\s(?:with|that|which|who|whose|carrying|wearing|holding|made|of|on|in|from|where|like|as|and|for|under)\s/gi)].map((m) => m.index); let from = 0; const said: Form[] = [];
+  // Within a phrase the last thing named is the thing itself, and whatever stands right before it belongs to it.
+  for (const stop of [...stops, text.length]) { said.push(...hits.filter((x) => x.at >= from && x.at < stop).sort((a, b) => b.end - a.end).map((x) => x.form)); from = stop; }
+  return [...new Set(said)];
+}
+export function listen(text: string): Hints { return { forms: bodies(text), objects: heard(text, OBJECT_WORDS), skins: heard(text, SKIN_WORDS), motions: heard(text, MOTION_WORDS), auras: heard(text, AURA_WORDS), traits: heard(text, TRAIT_WORDS) }; }
 
 export const FORMS_OF: Record<Element, Form[]> = { seed: ['tree', 'bloom', 'choir'], tide: ['medusa', 'whale', 'shell'], moon: ['moth', 'medusa', 'choir'], wind: ['moth', 'serpent', 'whale'], crystal: ['spire', 'shell', 'crawler'], ember: ['wisp', 'crawler', 'serpent'], bolt: ['strider', 'spire', 'serpent'], echo: ['choir', 'shell', 'strider'] };
 const AURA_OF: Record<Element, Aura> = { seed: 'petals', tide: 'bubbles', moon: 'motes', wind: 'snow', crystal: 'motes', ember: 'ash', bolt: 'sparks', echo: 'rings' };
@@ -32,7 +51,7 @@ export const POWER_OF: Record<Element, Power[]> = { seed: ['bear', 'pollinate', 
 const POWER_WORDS: Partial<Record<Trait, Power>> = { luminous: 'glow', conductive: 'conduct', singing: 'sing', armored: 'shelter', nocturnal: 'dream', gentle: 'mend', blooming: 'pollinate', frozen: 'cool', molten: 'warm', aquatic: 'drink', fruiting: 'bear', wandering: 'wander', swarming: 'pollinate' };
 const MOTION_OF: Record<Form | ObjectForm, Motion> = { tree: 'sway', medusa: 'pulse', serpent: 'coil', strider: 'stride', moth: 'flutter', bloom: 'sway', spire: 'still', shell: 'pulse', choir: 'sway', whale: 'drift', wisp: 'orbit', crawler: 'stride', beacon: 'still', arch: 'still', bell: 'sway', well: 'still', nest: 'still', obelisk: 'still' };
 
-export interface Reading { form: Form | ObjectForm; skin: Skin | null; motion: Motion; aura: Aura; stature: number; traits: Trait[]; powers: Power[] }
+export interface Reading { form: Form | ObjectForm; /** A second creature or plant named in the wish, to be worn or carried. */ bears: Form | null; skin: Skin | null; motion: Motion; aura: Aura; stature: number; traits: Trait[]; powers: Power[] }
 /** Turn a wish into a build. Same words, same essences and same seed always read the same way. */
 export function read(kind: 'life' | 'object', concept: string, asked: Trait[], els: Element[], seed: number): Reading {
   const h = listen(concept), r = mulberry(seed ^ 0x51f), any = <T>(l: readonly T[]) => l[Math.floor(r() * l.length)], traits = [...new Set([...asked, ...h.traits])].slice(0, 6);
@@ -41,7 +60,7 @@ export function read(kind: 'life' | 'object', concept: string, asked: Trait[], e
   const wanted = traits.map((t) => POWER_WORDS[t]).filter((p): p is Power => !!p), natural = els.map((e) => any(POWER_OF[e])), powers = [...new Set([...wanted, ...natural])].filter((p) => kind === 'life' || !['bear', 'wander', 'pollinate'].includes(p)).slice(0, els.length === 3 ? 3 : 2);
   const motion = h.motions[0] ?? (has('floating') ? 'drift' : has('winged') && kind === 'life' ? 'flutter' : MOTION_OF[form]);
   return {
-    form, skin: h.skins[0] ?? (has('translucent') ? 'glass' : has('armored') ? 'scale' : has('molten') ? 'ember' : has('ancient') ? 'stone' : null), motion, aura: h.auras[0] ?? (r() < 0.62 ? AURA_OF[main] : 'none'),
+    form, bears: h.forms.find((f) => f !== form) ?? null, skin: h.skins[0] ?? (has('translucent') ? 'glass' : has('armored') ? 'scale' : has('molten') ? 'ember' : has('ancient') ? 'stone' : null), motion, aura: h.auras[0] ?? (r() < 0.62 ? AURA_OF[main] : 'none'),
     stature: clamp(2 + (els.length === 3 ? 1 : 0) + (has('colossal') ? 1 : 0) - (has('tiny') ? 1 : 0), 1, 4), traits, powers: powers.length ? powers : [kind === 'object' ? 'glow' : 'bear'],
   };
 }
@@ -54,9 +73,9 @@ const EN_HEAD: Record<Element, string[]> = { seed: ['Fern', 'Sprig', 'Moss', 'Bu
 const EN_TAIL: Record<Form | ObjectForm, string[]> = { tree: ['bough', 'wood', 'crown'], medusa: ['veil', 'bell', 'drifter'], serpent: ['wyrm', 'coil', 'eel'], strider: ['strider', 'hart', 'stilt'], moth: ['moth', 'wing', 'flit'], bloom: ['bloom', 'lily', 'petal'], spire: ['spire', 'spine', 'thorn'], shell: ['shell', 'whorl', 'snail'], choir: ['cap', 'coral', 'choir'], whale: ['whale', 'fin', 'ray'], wisp: ['wisp', 'flame', 'soul'], crawler: ['beetle', 'claw', 'back'], beacon: ['light', 'tower'], arch: ['gate', 'arch'], bell: ['bell', 'gong'], well: ['well', 'spring'], nest: ['nest', 'cradle'], obelisk: ['stone', 'pillar'] };
 export function coin(g: Pick<Genome, 'elements' | 'form' | 'seed'>): Text {
   const r = mulberry(g.seed ^ 0x9e37), of = <T>(l: T[]) => l[Math.floor(r() * l.length)], [a, b = a] = g.elements, two = a !== b && r() < 0.6;
-  return { zh: of(ZH_HEAD[a]) + (two ? of(ZH_HEAD[b]) : '') + of(ZH_TAIL[g.form]), en: of(EN_HEAD[a]) + of(EN_TAIL[g.form]) };
+  return { zh: of(ZH_HEAD[a]) + (two ? of(ZH_HEAD[b]) : '') + of(ZH_TAIL[g.form]), en: (of(EN_HEAD[a]) + of(EN_TAIL[g.form])).replace(/(.)\1\1/g, '$1$1') };
 }
-const ZH_FORM: Record<Form | ObjectForm, string> = { tree: '树', medusa: '浮伞', serpent: '长蛇', strider: '高脚兽', moth: '翼虫', bloom: '花', spire: '活晶簇', shell: '螺壳', choir: '菌群', whale: '巨鳍', wisp: '灵火', crawler: '甲虫', beacon: '灯塔', arch: '拱门', bell: '钟', well: '泉井', nest: '巢', obelisk: '石碑' };
+const ZH_FORM: Record<Form | ObjectForm, string> = { tree: '树', medusa: '浮伞', serpent: '长蛇', strider: '高脚兽', moth: '翼虫', bloom: '花', spire: '活晶簇', shell: '螺壳', choir: '菌群', whale: '巨鳍', wisp: '灵火', crawler: '披甲兽', beacon: '灯塔', arch: '拱门', bell: '钟', well: '泉井', nest: '巢', obelisk: '石碑' };
 const EN_FORM: Record<Form | ObjectForm, string> = { tree: 'tree', medusa: 'drifting bell', serpent: 'serpent', strider: 'long-legged beast', moth: 'winged thing', bloom: 'flower', spire: 'living crystal', shell: 'shell-dweller', choir: 'colony', whale: 'great-finned swimmer', wisp: 'flame', crawler: 'armoured crawler', beacon: 'beacon', arch: 'arch', bell: 'bell', well: 'spring', nest: 'nest', obelisk: 'standing stone' };
 const ZH_SKIN: Record<Skin, string> = { jelly: '半透明的', glass: '玻璃质的', bark: '木纹的', stone: '石头的', velvet: '绒面的', metal: '金属的', plume: '覆着羽毛的', ember: '烧红的', cloud: '云絮般的', scale: '披鳞的' };
 const EN_SKIN: Record<Skin, string> = { jelly: 'translucent', glass: 'glassy', bark: 'woody', stone: 'stone', velvet: 'velvet', metal: 'metal', plume: 'feathered', ember: 'smouldering', cloud: 'cloud-soft', scale: 'scaled' };
@@ -67,13 +86,18 @@ export function blurb(g: Genome): Text {
   const en: Record<Power, string> = { bear: 'that fruits when it is at ease', conduct: 'that leads lightning away', shelter: 'that keeps the weather off its neighbours', pollinate: 'that draws lives together', sing: 'that hums all night', glow: 'that lights its surroundings', drink: 'that drinks spare water', warm: 'that is always warm to be near', cool: 'that is always cool to be near', dream: 'that carries night into the day', mend: 'that settles quarrels', wander: 'that never stays long' };
   return { zh: `${ZH_SKIN[g.skin]}${ZH_FORM[g.form]}，${zh[p]}。`, en: `A ${EN_SKIN[g.skin]} ${EN_FORM[g.form]} ${en[p]}.` };
 }
-const IDEA_ZH: Record<Element, string> = { seed: '会生根的', tide: '身体里有潮汐的', moon: '只在暗处张开的', wind: '一阵风就能带走的', crystal: '会折射光的', ember: '胸口烧着炭的', bolt: '把闪电养在身上的', echo: '会回答声音的' };
-const IDEA_EN: Record<Element, string> = { seed: 'that takes root anywhere', tide: 'with a tide inside its body', moon: 'that opens only in the dark', wind: 'light enough to ride the wind', crystal: 'that bends light', ember: 'with coals in its chest', bolt: 'that keeps lightning as a pet', echo: 'that answers every sound' };
+const IDEA_ZH: Record<Element, [first: string, then: string]> = { seed: ['会生根的', '走到哪里就在哪里扎根'], tide: ['带着潮汐的', '肚子里有一片潮汐'], moon: ['只在暗处醒来的', '天一亮就睡着'], wind: ['一阵风就能带走的', '从不在一个地方过夜'], crystal: ['会折射光的', '身上落满碎光'], ember: ['胸口烧着炭的', '靠近它就觉得暖'], bolt: ['把闪电养在身上的', '打雷的时候最高兴'], echo: ['会回答声音的', '整夜小声哼歌'] };
+const IDEA_EN: Record<Element, string> = { seed: 'takes root wherever it stops', tide: 'carries a tide in its belly', moon: 'wakes only in the dark', wind: 'never spends two nights in one place', crystal: 'bends light as it moves', ember: 'keeps a coal burning in its chest', bolt: 'raises lightning as a pet', echo: 'answers every sound' };
+/** Plain things to picture, one or more for every body the rules can grow. */
+const MUSE: Record<Form, [zh: string, en: string][]> = {
+  tree: [['一棵*老榕树', 'An old oak'], ['一棵*柳树', 'A willow']], medusa: [['一只*水母', 'A jellyfish'], ['一只*章鱼', 'An octopus']], serpent: [['一条*长龙', 'A dragon'], ['一条*白蛇', 'A white snake']], strider: [['一只*老鹿', 'An old deer'], ['一只*长腿鹤', 'A tall crane'], ['一头*大象', 'An elephant'], ['一只*狐狸', 'A fox']],
+  moth: [['一只*飞蛾', 'A moth'], ['一只*猫头鹰', 'An owl']], bloom: [['一朵*莲花', 'A lotus'], ['一朵*向日葵', 'A sunflower']], spire: [['一簇*水晶', 'A cluster of crystals'], ['一座*冰柱', 'An icicle']], shell: [['一只*海螺', 'A sea snail'], ['一只*蜗牛', 'A snail']], choir: [['一群*蘑菇', 'A colony of mushrooms'], ['一丛*珊瑚', 'A patch of coral']],
+  whale: [['一头*鲸', 'A whale'], ['一条*鳐鱼', 'A manta ray']], wisp: [['一团*灵火', 'A wandering flame'], ['一颗*小星星', 'A small star']], crawler: [['一只*甲虫', 'A beetle'], ['一只*老龟', 'An old turtle']],
+};
 /** A starting idea for people who would rather point than write, and for the free autopilot. */
 export function idea(els: Element[], seed: number, kind: 'life' | 'object' = 'life'): { text: Text; form: Form | ObjectForm } {
-  const r = mulberry(seed), form = kind === 'object' ? OBJECT_FORMS[Math.floor(r() * OBJECT_FORMS.length)] : FORMS_OF[els[Math.floor(r() * els.length)]][Math.floor(r() * 3)], [a, b = a] = r() < 0.5 ? els : [...els].reverse();
-  const big = r() < 0.18 && kind === 'life';
-  return { form, text: { zh: `${big ? '一只巨大的' : '一个'}${IDEA_ZH[a]}${ZH_FORM[form]}${b !== a ? `，也${IDEA_ZH[b].replace(/的$/, '')}` : ''}`, en: `A ${big ? 'colossal ' : ''}${EN_FORM[form]} ${IDEA_EN[a]}${b !== a ? ` and ${IDEA_EN[b].replace(/^that |^with /, (m) => (m === 'with ' ? 'has ' : ''))}` : ''}` } };
+  const r = mulberry(seed), form = kind === 'object' ? OBJECT_FORMS[Math.floor(r() * OBJECT_FORMS.length)] : FORMS_OF[els[Math.floor(r() * els.length)]][Math.floor(r() * 3)], [a, b = a] = r() < 0.5 ? els : [...els].reverse(), ms = kind === 'life' ? MUSE[form as Form] : [[`一座*${ZH_FORM[form]}`, `A ${EN_FORM[form]}`]], m = ms[Math.floor(r() * ms.length)];
+  return { form, text: { zh: `${m[0].replace('*', IDEA_ZH[a][0])}${b !== a ? `，${IDEA_ZH[b][1]}` : ''}`, en: `${m[1]} that ${IDEA_EN[a]}${b !== a ? ` and ${IDEA_EN[b]}` : ''}` } };
 }
 export const powerNames = (ps: Power[], l: Locale) => ps.map((p) => POWER[p].name[l]);
 export const elementNames = (es: Element[], l: Locale) => es.map((e) => ELEMENT[e].name[l]);

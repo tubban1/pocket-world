@@ -67,6 +67,11 @@ export async function issueGuestAccess(app: App, a: Actor) {
   await app.db.q('INSERT INTO pw.guest_access (guest_id, token_hash, scopes, expires_at) VALUES ($1,$2,$3,$4)', [a.guestId, sha256(t), ['world:read', 'world:write'], ts(expires)]);
   return { access_token: t, expires_at: new Date(expires).toISOString() };
 }
+/** A key the owner hands to their own agent. One at a time: a new key, or taking it back, ends the old one. It never shows the browser's own secret. */
+export async function agentKey(app: App, a: Actor, revoke: boolean) {
+  if (!a.guestId) return refuse('no_world'); const now = app.now(), t = GUEST_ACCESS_PREFIX + token(32), expires = Math.min(now + RULES.agentKeyMs, a.guestExpires ?? now + RULES.guestTtlMs);
+  return app.db.tx(async (q) => { await q("UPDATE pw.guest_access SET revoked_at=$2 WHERE guest_id=$1 AND revoked_at IS NULL AND 'agent'=ANY(scopes)", [a.guestId, ts(now)]); if (revoke) return { revoked: true }; await q('INSERT INTO pw.guest_access (guest_id, token_hash, scopes, expires_at) VALUES ($1,$2,$3,$4)', [a.guestId, sha256(t), ['world:read', 'world:write', 'agent'], ts(expires)]); return { key: t, expires_at: new Date(expires).toISOString() }; });
+}
 export async function findOrCreateAccount(app: App, issuer: string, subject: string): Promise<string> {
   const [a] = await app.db.q('INSERT INTO pw.accounts (issuer, subject) VALUES ($1,$2) ON CONFLICT (issuer, subject) DO UPDATE SET subject=excluded.subject RETURNING id', [issuer, subject]);
   return a.id;

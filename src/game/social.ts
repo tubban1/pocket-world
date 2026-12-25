@@ -155,11 +155,13 @@ const createEgg = (c: Call, i: Input) => act(c, 'create_egg_gift', i, { loose: t
   const [mine] = await q('SELECT 1 FROM pw.eggs WHERE claimed_by=$1 LIMIT 1', [w.p.id]); await count(c.app, q, mine ? 'reshare' : 'egg_laid', w.p.id, w.cohort, id);
   const gift_id = linkId(c.app, 'egg', id); return { delta: { kind: 'egg_laid', gift_id, url: `${c.app.baseUrl}/e/${gift_id}`, look, parent: { entity_id: b.id, name: b.title[c.locale] }, expires_at: iso(now + RULES.eggTtlMs) } };
 });
+/** The lie of the land is public: without it nobody else could draw the same planet. */
+const placesOf = (rs: Planet['regions'], l: Locale) => rs.map((x) => ({ region_id: x.id, name: x.name[l], lat: x.lat, lon: x.lon }));
 /** Reading an egg never hatches it, however many link previews ask. */
 export async function previewGift(c: Call, gift: string) {
-  const id = openLink(c.app, 'egg', gift) ?? refuse('not_found'), [e] = await c.app.db.q('SELECT e.*, p.name, p.biome, p.house, p.deleted_at, l.title, l.genome FROM pw.eggs e JOIN pw.planets p ON p.id=e.planet_id JOIN pw.lives l ON l.id=e.parent_id WHERE e.id=$1', [id]); if (!e) refuse('not_found');
+  const id = openLink(c.app, 'egg', gift) ?? refuse('not_found'), [e] = await c.app.db.q('SELECT e.*, p.name, p.biome, p.look AS planet_look, p.regions, p.house, p.deleted_at, l.title, l.genome FROM pw.eggs e JOIN pw.planets p ON p.id=e.planet_id JOIN pw.lives l ON l.id=e.parent_id WHERE e.id=$1', [id]); if (!e) refuse('not_found');
   const l = c.locale, now = c.app.now(), status = e.status === 'open' && (ms(e.expires_at) <= now || e.deleted_at) ? 'expired' : e.status, home = await homeOf(c.app.db.q, c.actor);
-  return { gift_id: gift, status, look: e.look, from: { name: e.name[l], biome: e.biome, biome_name: BIOME[e.biome as Planet['biome']].name[l] }, parent: { name: e.title[l] ?? '', form: e.genome.form, elements: (e.genome.elements as Element[]).map((x) => ELEMENT[x].name[l]), generation: e.genome.generation }, expires_at: iso(e.expires_at), mine: home === e.planet_id };
+  return { gift_id: gift, status, look: e.look, from: { name: e.name[l], biome: e.biome, biome_name: BIOME[e.biome as Planet['biome']].name[l], look: e.planet_look, regions: placesOf(e.regions, l) }, parent: { name: e.title[l] ?? '', form: e.genome.form, elements: (e.genome.elements as Element[]).map((x) => ELEMENT[x].name[l]), generation: e.genome.generation }, expires_at: iso(e.expires_at), mine: home === e.planet_id };
 }
 export async function claimEgg(c: Call, i: Input) {
   const { app } = c, id = openLink(app, 'egg', i.gift_id) ?? refuse('not_found'), [e0] = await app.db.q('SELECT planet_id, status, expires_at FROM pw.eggs WHERE id=$1', [id]); if (!e0) refuse('not_found');
@@ -183,9 +185,9 @@ const shareDiscovery = (c: Call, i: Input) => act(c, 'share_discovery', i, { loo
   const share_id = linkId(c.app, 'share', r.id); return { delta: { kind: 'shared', share_id, url: `${c.app.baseUrl}/s/${share_id}`, visibility: i.visibility, expires_at: iso(now + RULES.shareTtlMs) } };
 });
 export async function viewDiscovery(c: Call, share: string) {
-  const id = openLink(c.app, 'share', share) ?? refuse('not_found'), [r] = await c.app.db.q('SELECT s.*, p.name, p.biome, p.look, p.deleted_at, to_jsonb(l) AS life, d.life_id AS first_life, d.seen FROM pw.shares s JOIN pw.planets p ON p.id=s.planet_id JOIN pw.lives l ON l.id=s.life_id LEFT JOIN pw.discoveries d ON d.trait_key=l.trait_key WHERE s.id=$1', [id]); if (!r) refuse('not_found'); if (r.revoked_at || r.deleted_at || ms(r.expires_at) <= c.app.now()) refuse('offer_gone');
+  const id = openLink(c.app, 'share', share) ?? refuse('not_found'), [r] = await c.app.db.q('SELECT s.*, p.name, p.biome, p.look, p.regions, p.deleted_at, to_jsonb(l) AS life, d.life_id AS first_life, d.seen FROM pw.shares s JOIN pw.planets p ON p.id=s.planet_id JOIN pw.lives l ON l.id=s.life_id LEFT JOIN pw.discoveries d ON d.trait_key=l.trait_key WHERE s.id=$1', [id]); if (!r) refuse('not_found'); if (r.revoked_at || r.deleted_at || ms(r.expires_at) <= c.app.now()) refuse('offer_gone');
   const l = c.locale, b = r.life, v = being({ ...b, key: b.trait_key, fruit_at: null, rest_until: 0, born_at: Date.parse(b.born_at) }, l, 'full'); // no owner, no goal, no history: only the creature and where it lives
-  return { share_id: share, entity: { ...v, parents: [], can_lay_at: null, ripens_at: null }, planet: { name: r.name[l], biome: r.biome, biome_name: BIOME[r.biome as Planet['biome']].name[l], look: r.look }, first_of_kind: r.first_life === b.id, seen: Number(r.seen ?? 1), visibility: r.visibility };
+  return { share_id: share, entity: { ...v, parents: [], can_lay_at: null, ripens_at: null }, planet: { name: r.name[l], biome: r.biome, biome_name: BIOME[r.biome as Planet['biome']].name[l], look: r.look, regions: placesOf(r.regions, l) }, first_of_kind: r.first_life === b.id, seen: Number(r.seen ?? 1), visibility: r.visibility };
 }
 const revokeLink = async (c: Call, i: Input) => act(c, 'revoke_link', i, { loose: true, takeover: true }, async ({ q, w, now }) => {
   const kind = i.kind as 'egg' | 'share', id = openLink(c.app, kind, i.link_id) ?? refuse('not_found');

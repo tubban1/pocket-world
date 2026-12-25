@@ -42,7 +42,7 @@ export type Aura = (typeof AURAS)[number];
 export const POWERS = ['bear', 'conduct', 'shelter', 'pollinate', 'sing', 'glow', 'drink', 'warm', 'cool', 'dream', 'mend', 'wander'] as const;
 export type Power = (typeof POWERS)[number];
 export const POWER: Record<Power, { name: Text; does: Text; push?: Partial<Climate> }> = {
-  bear: { name: { zh: '结果', en: 'Bears fruit' }, does: { zh: '舒服的时候，每二十分钟结出一份自己的原质。', en: 'While thriving, ripens one of its own essences every twenty minutes.' } },
+  bear: { name: { zh: '挂果', en: 'Bears fruit' }, does: { zh: '舒服的时候，每二十分钟结出一份自己的原质。', en: 'While thriving, ripens one of its own essences every twenty minutes.' } },
   conduct: { name: { zh: '引导', en: 'Conducts' }, does: { zh: '能把过量的电与热引走。', en: 'Leads excess charge and heat away.' }, push: { charge: -1 } },
   shelter: { name: { zh: '庇护', en: 'Shelters' }, does: { zh: '同一片地区的邻居更耐得住天气。', en: 'Neighbours in its region mind the weather less.' } },
   pollinate: { name: { zh: '授粉', en: 'Pollinates' }, does: { zh: '身边的生命更快彼此熟悉。', en: 'Lives around it grow close faster.' } },
