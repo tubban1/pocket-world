@@ -47,12 +47,20 @@ uniform int uSkin;
 #ifdef FLORA
 in float vTint;
 #endif
+#if defined(FLORA) || defined(BAKED)
+#define YIELDS
+uniform vec4 uFocus; uniform float uReach;
+#endif
 #ifdef ALIVE
 uniform vec3 uLightC; uniform vec4 uOdd; uniform float uAwake, uGrow, uPick, uRadius;
 #endif
 void main(){
 #ifdef ALIVE
   if(vG<=.002) discard;
+#endif
+#ifdef YIELDS
+  // A long leaf can cross the picture from a root well outside it: whatever still covers the creature is stippled away.
+  if(uFocus.w>.01){ vec3 o=vW-cameraPosition, l=uFocus.xyz-cameraPosition; float len=length(l), al0=dot(o,l/len), need=uReach*clamp(al0/len,0.,1.); float hide=uFocus.w*(1.-smoothstep(len*.82,len*.94,al0))*(1.-smoothstep(need,need*1.25+.12,length(o-l/len*al0))); if(hide>fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))) discard; }
 #endif
   int sk=SKIN; vec3 up=normalize(vW), v=normalize(cameraPosition-vW), n=normalize(vN); if(dot(n,v)<0.) n=-n;
   vec3 al=vC; float glow=vI.x, op=vI.y, spec=.1, pw=16., rim=.4, wrap=.3, heat=0.;
