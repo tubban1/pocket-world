@@ -10,7 +10,7 @@ const L = () => locale.value;
 export function Weather({ big }: { big?: boolean }) {
   const c = S.planet.value?.climate; if (!c) return null;
   return <div class={big ? 'weather big' : 'weather'} role="img" aria-label={AXES.map((a) => `${AXIS[a].name[L()]} ${c[a].now}`).join(', ')}>{AXES.map((a) => { const e = ELEMENT[AXIS[a].element], v = c[a]; return <div class="axis" key={a} style={{ '--c': e.color, '--b': e.bright }} title={`${AXIS[a].name[L()]} ${v.now} → ${v.heading}`}>
-    {big && <span class="axis-name"><Glyph e={AXIS[a].element} size={16} />{AXIS[a].name[L()]}</span>}<i class="bar"><b style={{ '--v': v.now }} /><s style={{ '--v': v.heading }} /></i>{big && <span class="axis-say">{v.now}{Math.abs(v.heading - v.now) >= 2 && <em> · {t('heading', { n: v.heading })}</em>}</span>}</div>; })}</div>;
+    {big && <span class="axis-name"><Glyph e={AXIS[a].element} size={16} />{AXIS[a].name[L()]}</span>}<i class="bar"><b style={{ '--v': v.now }} /><s style={{ '--v': v.heading }} /></i>{!big && <small>{AXIS[a].name[L()]}</small>}{big && <span class="axis-say">{v.now}{Math.abs(v.heading - v.now) >= 2 && <em> · {t('heading', { n: v.heading })}</em>}</span>}</div>; })}</div>;
 }
 export function Top() {
   const p = S.planet.value, v = S.view.value; if (!p || !['home', 'visit', 'arena'].includes(v)) return <div class="top bare"><span class="mark"><Mark />{t('brand')}{L() === 'zh' && <i>{t('brand2')}</i>}</span></div>;
@@ -25,9 +25,9 @@ export function Top() {
 export function Ribbon() {
   const e = S.openSky.value; if (!e || !['home', 'visit'].includes(S.view.value) || S.born.value || S.carry.value) return null; const open = S.sky.value === e.event_id, left = Date.parse(e.deadline) - S.clock.value, next = S.sight.value?.next_actions?.[0];
   return <section class={open ? 'ribbon open' : 'ribbon'}><button class="ribbon-line" onClick={() => S.pickSky(e.event_id)} aria-expanded={open}><SkyIcon sky={e.sky} /><span><strong>{e.title}</strong><em>{e.wish_text}</em></span><time>{span(left)}</time></button>
-    {open && <div class="ribbon-more"><p>{e.story}</p>{e.reward.length > 0 && <p class="soft">{t('sky_reward')}{L() === 'zh' ? '：' : ': '}{e.reward.join(L() === 'zh' ? '、' : ', ')}</p>}{S.mine.value && !S.run.value && next && <button class="do" onClick={() => S.follow(next)}>{next.tool === 'discover_resources' ? next.why : t('do_it')}<Icon n="arrow" size={18} /></button>}</div>}</section>;
+    {open && <div class="ribbon-more"><p>{e.story}</p>{e.reward.length > 0 && <p class="soft">{t('sky_reward')}{L() === 'zh' ? '：' : ': '}{e.reward.join(L() === 'zh' ? '、' : ', ')}</p>}{S.mine.value && !S.run.value && next && next.tool !== 'observe_world' && <button class="do" onClick={() => S.follow(next)}>{next.tool === 'discover_resources' ? next.why : t('do_it')}<Icon n="arrow" size={18} /></button>}</div>}</section>;
 }
-export const Energy = () => { const e = S.energy.value, arena = S.view.value === 'arena'; return <div class="energy" role="meter" aria-valuenow={e.now} aria-valuemin={0} aria-valuemax={e.max} aria-label={arena ? t('moves', { n: e.now }) : t('energy', { n: e.now, max: e.max })} title={e.next ? t('energy_next', { s: e.next }) : undefined}>{Array.from({ length: e.max }, (_, i) => <i key={i} class={i < e.now ? 'lit' : ''} />)}<span>{arena ? t('moves', { n: e.now }) : e.now}</span></div>; };
+export const Energy = () => { const e = S.energy.value, arena = S.view.value === 'arena'; return <div class="energy" role="meter" aria-valuenow={e.now} aria-valuemin={0} aria-valuemax={e.max} aria-label={arena ? t('moves', { n: e.now }) : t('energy', { n: e.now, max: e.max })} title={e.next ? t('energy_next', { s: e.next }) : undefined}>{Array.from({ length: e.max }, (_, i) => <i key={i} class={i < e.now ? 'lit' : ''} />)}<span>{arena ? t('moves', { n: e.now }) : t('energy', { n: e.now, max: e.max })}</span></div>; };
 
 /** The pocket. Essences of one kind sit together; touching one lifts it out. Two or three out, and there is a wish to write. */
 export function Dock() {
@@ -36,7 +36,7 @@ export function Dock() {
   if (S.run.value) return <div class="dock run"><p>{t(`run_${S.run.value}`)}</p><button class="do" onClick={() => void S.control('manual')} disabled={!!busy}>{t('take')}</button></div>;
   const lift = (g: { all: typeof list }) => { const free = g.all.find((u) => !picked.includes(u.resource_id)); if (free && picked.length < 3) S.toggle(free.resource_id); else { const last = [...picked].reverse().find((id) => g.all.some((u) => u.resource_id === id)); if (last) S.toggle(last); } };
   return <div class={picked.length ? 'dock making' : 'dock'}>
-    {picked.length > 0 ? <Vessel /> : S.place.value ? <Land /> : next && !S.sky.value ? <button class="next" onClick={() => S.follow(next)} disabled={!!busy}><span>{next.why}</span><Icon n="arrow" size={18} /></button> : null}
+    {picked.length > 0 ? <Vessel /> : S.place.value ? <Land /> : next && !S.sky.value ? next.tool === 'observe_world' ? <p class="next resting">{next.why}</p> : <button class="next" onClick={() => S.follow(next)} disabled={!!busy}><span>{next.why}</span><Icon n="arrow" size={18} /></button> : null}
     <div class="pocket" role="group" aria-label={t('pocket')}>{by.length ? by.map((g) => { const out = g.all.filter((u) => picked.includes(u.resource_id)).length; return <button key={g.e} class={out ? 'orb out' : 'orb'} onClick={() => lift(g)} aria-pressed={out > 0} aria-label={`${ELEMENT[g.e].name[L()]} ×${g.all.length}`} style={{ '--c': ELEMENT[g.e].color, '--b': ELEMENT[g.e].bright }}><Drop e={g.e} /><span class="orb-name">{ELEMENT[g.e].name[L()]}</span>{g.all.length > 1 && <b>{g.all.length}</b>}</button>; }) : <p class="soft">{t('empty')}</p>}</div><Energy /></div>;
 }
 function Vessel() {

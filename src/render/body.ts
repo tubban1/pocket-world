@@ -53,10 +53,10 @@ export function build(g: Genome, look: Look = {}): Body {
   const seg = (n: number) => Math.max(3, Math.round(n * [0.55, 0.78, 1][q]));
   const core: Limb = { length: 1, at: (t, az) => { const out: V = [Math.cos(az), 0, Math.sin(az)]; return { p: [out[0] * 0.16 * (1 - t), t, out[2] * 0.16 * (1 - t)], out, along: [0, 1, 0] }; } };
 
-  function grow(part: Part, k: number, base: V, dir: V, ref: V, order: number, root: V, reach: number, parentSway: number): Limb {
-    const { shape } = part, wide = Math.sqrt(part.stretch), L = part.size * wide, W = (part.size / wide) * 0.5, woody = g.skin === 'bark' && part.tint === 0 && ['trunk', 'horn', 'tendril', 'spire'].includes(shape), tone: V = woody ? add(mul(tint[0], 0.34), [0.07, 0.04, 0.028]) : tint[part.tint], soft = alpha < 1 && !SOLID.has(shape), op = soft ? alpha : 1;
+  function grow(part: Part, k: number, base: V, dir: V, ref: V, order: number, root: V, reach: number, parentSway: number, nose: V): Limb {
+    const { shape } = part, wide = Math.sqrt(part.stretch), L = part.size * wide, W = (part.size / wide) * 0.5, own = (p: Part): V => (p.color ? toLinear(p.color) : tint[p.tint]), woody = g.skin === 'bark' && !part.color && part.tint === 0 && ['trunk', 'horn', 'tendril', 'spire'].includes(shape), tone: V = woody ? add(mul(tint[0], 0.34), [0.07, 0.04, 0.028]) : own(part), soft = alpha < 1 && !SOLID.has(shape), op = soft ? alpha : 1;
     const wob = 1 + (rand() - 0.5) * 0.16, glow = part.glow, sway = (t: number) => Math.min(1, parentSway + t * reach);
-    const shade = (t: number, lift = 0): V => { const tip = tint[part.tint === 2 ? 1 : 2], m = (woody ? 0.12 : 0.42) * t * t + lift, d = 0.72 + 0.28 * smooth(0, 0.35, t); return [(tone[0] * (1 - m) + tip[0] * m) * d, (tone[1] * (1 - m) + tip[1] * m) * d, (tone[2] * (1 - m) + tip[2] * m) * d]; };
+    const shade = (t: number, lift = 0): V => { const tip = part.color ? tone : tint[part.tint === 2 ? 1 : 2], m = (woody ? 0.12 : 0.42) * t * t + lift, d = 0.72 + 0.28 * smooth(0, 0.35, t); return [(tone[0] * (1 - m) + tip[0] * m) * d, (tone[1] * (1 - m) + tip[1] * m) * d, (tone[2] * (1 - m) + tip[2] * m) * d]; };
     const lit = (t: number) => Math.min(1, glow * (0.55 + 0.6 * t));
 
     /** Follow a bent line from the base. Positive curl leans toward `ref`. */
@@ -80,14 +80,19 @@ export function build(g: Genome, look: Look = {}): Body {
     };
 
     if (shape === 'trunk' || shape === 'tendril' || shape === 'horn' || shape === 'spire') {
-      const snake = part.on < 0 && Math.abs(part.curl) > 0.6 && part.tilt < 60, line = path(L * wob, seg(shape === 'trunk' ? 16 : 11), part.curl * 2.7, snake), prof = PROFILE[shape]!; line.forEach((f, i) => { f.r = W * prof(i / (line.length - 1)); });
-      sweep(line, seg(shape === 'spire' ? 6 : shape === 'trunk' ? 12 : 7), shape === 'spire' ? { flat: true } : shape === 'trunk' ? { ripple: (a, t) => 1 + 0.07 * Math.sin(a * 5 + k) * (1 - t) } : {}); return socket(frames(line));
+      // A trunk flares where it stands on the ground. As a leg or a neck it starts inside the body and is round at both ends, so no seam shows.
+      const limb = shape === 'trunk' && part.on >= 0;
+      const snake = part.on < 0 && Math.abs(part.curl) > 0.6 && part.tilt < 60, line = path(L * wob, seg(shape === 'trunk' ? 16 : 11), part.curl * 2.7, snake), prof = limb ? (t: number) => { const cap = (x: number) => (x < 1 ? Math.sqrt(Math.max(0.0004, 1 - (1 - x) ** 2)) : 1); return (1.06 - 0.3 * t + 0.16 * t ** 5) * cap((t * L) / W) * cap(((1 - t) * L) / (W * 0.9)); } : PROFILE[shape]!; line.forEach((f, i) => { f.r = W * prof(i / (line.length - 1)); });
+      sweep(line, seg(shape === 'spire' ? 6 : shape === 'trunk' ? 12 : 7), shape === 'spire' ? { flat: true } : shape === 'trunk' && !limb ? { ripple: (a, t) => 1 + 0.07 * Math.sin(a * 5 + k) * (1 - t) } : {}); return socket(frames(line));
     }
     if (shape === 'orb' || shape === 'drop' || shape === 'lantern' || shape === 'eye') {
-      const steps = seg(shape === 'eye' ? 12 : 13), sunk = shape === 'eye' ? -0.42 : shape === 'orb' && part.on >= 0 ? -0.1 : 0, line: Frame[] = [], t0 = unit(dir), n0 = perp(ref, t0), b0 = cross(t0, n0), H = shape === 'eye' ? part.size : L * wob, prof = PROFILE[shape]!;
+      const steps = seg(shape === 'eye' ? 16 : 13), sunk = shape === 'eye' ? -0.42 : shape === 'orb' && part.on >= 0 ? -0.1 : 0, line: Frame[] = [], t0 = unit(dir), n0 = perp(ref, t0), b0 = cross(t0, n0), H = shape === 'eye' ? part.size : L * wob, prof = PROFILE[shape]!;
       for (let i = 0; i <= steps; i++) { const t = 0.5 - 0.5 * Math.cos((i / steps) * Math.PI); line.push({ c: add(base, t0, (t + sunk) * H), t: t0, n: n0, b: b0, r: (shape === 'eye' ? part.size * 0.5 : W * (shape === 'orb' || shape === 'lantern' ? 1 : 1.05)) * prof(t) }); }
       const dark: V = [0.004, 0.004, 0.01], white: V = [0.86, 0.9, 0.95];
-      const from = clay.size; sweep(line, seg(shape === 'eye' ? 12 : 14), shape === 'eye' ? { paint: (t) => (t > 0.86 ? { c: dark, g: 0 } : t > 0.66 ? { c: mul(tint[2], 1.15), g: 0.75 } : { c: white, g: 0.05 }) } : shape === 'lantern' ? { paint: () => ({ c: tint[part.tint], g: Math.max(0.8, glow) }) } : {}); if (shape === 'eye') clay.eyes.push([from, clay.size - 1]);
+      const from = clay.size, lid = shape === 'eye' && part.on >= 0 ? mul(own(g.parts[part.on]), 0.7) : dark, inward = Math.sign(dot(b0, nose)) || 1;
+      // A spark of light, and lids: heavy when it is sleepy, slanting to the nose when it is cross.
+      const look = (t: number, a: number) => { const w = 2 * Math.sqrt(Math.max(0, t * (1 - t))), up = w * Math.cos(a), to = w * Math.sin(a) * inward; if ((part.curl > 0.4 && up > 0.06) || (part.curl < -0.4 && up > 0.36 - 0.55 * to)) return { c: lid, g: 0 }; if (t > 0.6 && Math.hypot(up - 0.4, to + 0.26) < 0.2) return { c: [1, 1, 1] as V, g: 0.6 }; return t > 0.8 ? { c: dark, g: 0 } : t > 0.62 ? { c: mul(tone, 1.1), g: 0.55 } : { c: white, g: 0.05 }; };
+      sweep(line, seg(shape === 'eye' ? 18 : 14), shape === 'eye' ? { paint: look } : shape === 'lantern' ? { paint: () => ({ c: tone, g: Math.max(0.8, glow) }) } : {}); if (shape === 'eye') clay.eyes.push([from, clay.size - 1]);
       const f = frames(line); return socket((t) => { const s = Math.min(1, Math.max(0, t)), x = f(Math.acos(1 - 2 * s) / Math.PI); return x; });
     }
     if (shape === 'bell') {
@@ -124,12 +129,14 @@ export function build(g: Genome, look: Look = {}): Body {
     const mine: Limb[] = [], parents = part.on < 0 ? [core] : limbs[part.on], order = pieces > 1 ? i / (pieces - 1) : 0, turn0 = (part.turn * Math.PI) / 180, tilt = (part.tilt * Math.PI) / 180, held = part.on < 0 ? 0 : Math.min(0.8, swayBase[part.on] + 0.12), reach = ['tendril', 'ribbon', 'frond', 'wing', 'petal', 'leaf'].includes(part.shape) ? 0.75 : part.shape === 'trunk' ? 0.22 : 0.3; swayBase[i] = held + reach * 0.5;
     parents.forEach((from, pi) => {
       for (let k = 0; k < part.count; k++) {
-        const spread = part.along ? 0 : (k / part.count) * Math.PI * 2, at = part.along ? part.at + (0.97 - part.at) * (part.count > 1 ? k / (part.count - 1) : 0) : part.at, jitter = part.count > 4 && !part.along ? (rand() - 0.5) * 0.18 : 0, s = from.at(at, turn0 + spread + jitter + (pi ? pi * 0.4 : 0));
+        const spread = part.along ? 0 : (k / part.count) * Math.PI * 2, at = part.along ? part.at + (0.97 - part.at) * (part.count > 1 ? k / (part.count - 1) : 0) : part.at, jitter = part.count > 4 && !part.along ? (rand() - 0.5) * 0.18 : 0, pair = part.count === 2 && !part.along && Math.abs(Math.sin(turn0)) > 0.12, az = pair ? (k ? -turn0 : turn0) : turn0 + spread + jitter + (pi ? pi * 0.4 : 0), held_ = from.at(at, az);
+        // Something single that grows on along its parent sits on the parent's own line: a hat on a head, a ring around a waist.
+        const s = part.on >= 0 && part.tilt >= 84 && (part.count === 1 || part.along) ? { ...held_, p: mul(add(held_.p, from.at(at, az + Math.PI).p), 0.5) } : part.shape === 'trunk' && part.on >= 0 ? { ...held_, p: add(held_.p, held_.out, (-0.42 * part.size) / Math.sqrt(part.stretch)) } : held_, nose = Math.abs(s.along[1]) < 0.62 ? s.along : from.at(at, 0).out;
         const lift = tilt + (part.count > 3 ? (rand() - 0.5) * 0.12 : 0), hangs = part.on >= 0 && part.tilt <= -60 && ['bell', 'lantern', 'drop'].includes(part.shape), dir: V = hangs ? [0, -1, 0] : unit(add(mul(s.out, Math.cos(lift)), s.along, Math.sin(lift)));
         // Low bodies bend against gravity, tall ones along their own stem.
         const ref: V = part.on < 0 ? [0, 1, 0] : part.shape === 'wing' || (part.shape === 'petal' && part.tilt < -45) ? s.along : Math.abs(s.along[1]) < 0.62 ? [0, 1, 0] : s.along;
         const taper = part.along && part.count > 2 ? 0.62 + 0.55 * Math.sin(Math.PI * (0.12 + 0.76 * (k / (part.count - 1)))) : 1;
-        mine.push(grow(taper === 1 ? part : { ...part, size: part.size * taper }, k, s.p, part.on < 0 && Math.abs(part.tilt) > 88 ? [0, Math.sign(part.tilt), 0] : dir, ref, order, s.p, reach, held));
+        mine.push(grow(taper === 1 ? part : { ...part, size: part.size * taper }, k, s.p, part.on < 0 && Math.abs(part.tilt) > 88 ? [0, Math.sign(part.tilt), 0] : dir, ref, order, s.p, reach, held, nose));
       }
     }); limbs.push(mine);
   });
@@ -149,5 +156,5 @@ function mirrorTwin(c: Clay) {
 /** The direction from which a body shows the most of itself, looking level. Used for portraits and cards. */
 export function bestYaw(b: Body): number {
   const wide = (a: number) => { let lo = 1e9, hi = -1e9; const c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < b.position.length; i += 9) { const x = b.position[i] * c - b.position[i + 2] * s; if (x < lo) lo = x; if (x > hi) hi = x; } return hi - lo; }, spans = Array.from({ length: 16 }, (_, k) => wide((k / 16) * Math.PI * 2)), widest = Math.max(...spans, 1e-6);
-  let best = 0.7, most = -1; for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, v: V = [Math.sin(a) * 0.96, 0.28, Math.cos(a) * 0.96]; let sum = 0; for (let i = 0; i < b.index.length; i += 9) { const A = b.index[i] * 3, B = b.index[i + 1] * 3, C = b.index[i + 2] * 3, p = (x: number): V => [b.position[x], b.position[x + 1], b.position[x + 2]]; sum += Math.abs(dot(cross(add(p(B), p(A), -1), add(p(C), p(A), -1)), v)); } sum *= (1 + 0.12 * Math.sin(a)) * (0.55 + 0.45 * (spans[k] / widest) ** 2); if (b.gaze !== null) { const c = Math.cos(a - b.gaze); sum *= c < 0 ? 1 + 0.75 * c : 1 + 0.15 * c; } if (sum > most) { most = sum; best = a; } } return best;
+  let best = 0.7, most = -1; for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, v: V = [Math.sin(a) * 0.96, 0.28, Math.cos(a) * 0.96]; let sum = 0; for (let i = 0; i < b.index.length; i += 9) { const A = b.index[i] * 3, B = b.index[i + 1] * 3, C = b.index[i + 2] * 3, p = (x: number): V => [b.position[x], b.position[x + 1], b.position[x + 2]]; sum += Math.abs(dot(cross(add(p(B), p(A), -1), add(p(C), p(A), -1)), v)); } sum *= (1 + 0.12 * Math.sin(a)) * (0.55 + 0.45 * (spans[k] / widest) ** 2); if (b.gaze !== null) { const c = Math.cos(a - b.gaze); sum *= c < 0 ? 0.6 + 0.4 * c : 0.6 + 1.5 * c * (1.55 - c); /* a face seen from three quarters reads best */ } if (sum > most) { most = sum; best = a; } } return best;
 }

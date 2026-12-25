@@ -4,12 +4,12 @@ import { HOSTED_TOOLS, type Observation, type Provider } from '../ai/provider.ts
 import { token } from '../core/secrets.ts';
 import type { Q } from '../core/db.ts';
 import type { Contracts } from '../contracts/index.ts';
-import { BIOMES } from '../world/elements.ts';
-import { tick } from '../world/engine.ts';
+import { BIOMES, type Biome, type Text } from '../world/elements.ts';
+import { create, tick } from '../world/engine.ts';
 import { Refusal } from '../world/refuse.ts';
 import { RULES } from '../world/rules.ts';
 import { genesis } from '../world/state.ts';
-import { PLAY, control, type Call } from './play.ts';
+import { PLAY, control, register, type Call } from './play.ts';
 import { SOCIAL, finishRun, inbox } from './social.ts';
 import { fair, steward } from './steward.ts';
 import { blankWorld, insertWorld, lockWorlds, ms, newId, readWorld, saveWorld, schedule, ts, turnOf, type App, type World } from './store.ts';
@@ -95,11 +95,15 @@ async function expireGuest(app: App, j: Job) {
     const rows = await q("SELECT id FROM pw.planets WHERE owner_guest=$1 AND kind='home' AND deleted_at IS NULL", [j.entity_id]); await finish(q, j, null); for (const r of rows) await eraseWorld(q, r.id, now); await q('UPDATE pw.guest_sessions SET revoked_at=coalesce(revoked_at,$2) WHERE id=$1', [j.entity_id, ts(now)]);
   });
 }
+/** The first wish on each of them, made with the same rules and the same essences as anyone's. After that they are on their own. */
+const FIRST: Record<Biome, Text> = { ocean: { zh: '一头背上驮着小屋的鲸', en: 'a whale carrying a small house on its back' }, crystal: { zh: '一只头上戴着提灯的猫头鹰', en: 'an owl wearing a lantern on its head' }, volcanic: { zh: '一条戴着冰柱王冠的红龙', en: 'a red dragon with a crown of icicles' }, garden: { zh: '一只背着森林的老鹿', en: 'an old deer carrying a forest on its back' } };
 /** Four quiet planets run by the free rules, one per biome, so nobody ever arrives in an empty sky. */
 export async function ensureHouse(app: App) {
   const now = app.now(), have = new Set((await app.db.q('SELECT biome FROM pw.planets WHERE house AND deleted_at IS NULL')).map((r) => r.biome));
   for (const biome of BIOMES) if (!have.has(biome)) await app.db.tx(async (q) => {
-    const id = newId(), p = genesis({ id, seed: token(32), now, biome, mode: 'rule' }), w = blankWorld(p, { house: true, cohort: 'house', open: true }); await insertWorld(q, w); await schedule(q, 'tick', id, id, now + 5_000); await schedule(q, 'host', id, id, now + 6_000, 1);
+    const id = newId(), p = genesis({ id, seed: token(32), now, biome, mode: 'rule' }), w = blankWorld(p, { house: true, cohort: 'house', open: true }); await insertWorld(q, w);
+    const t = turnOf(w, now), { being } = create(t, 'life', { resource_ids: p.units.slice(0, 2).map((u) => u.id), concept: FIRST[biome].en, traits: [] }); being.story = FIRST[biome]; await register({ q, now }, w, t, being); await saveWorld(q, w, t);
+    await schedule(q, 'tick', id, id, now + 5_000); await schedule(q, 'host', id, id, now + 6_000, 1);
   }).catch((e: any) => { if (e.code !== '23505') throw e; });
 }
 async function maintenance(app: App, j: Job) {

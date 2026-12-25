@@ -599,7 +599,8 @@
               {
                "type": "null"
               }
-             ]
+             ],
+             "description": "Absent or null: it can lay an egg now."
             },
             "born_at": {
              "type": "string",
@@ -1649,7 +1650,8 @@
               {
                "type": "null"
               }
-             ]
+             ],
+             "description": "Absent or null: it can lay an egg now."
             },
             "born_at": {
              "type": "string",
@@ -2311,6 +2313,13 @@
         },
         "maxItems": 2
        },
+       "notes": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 300
+        }
+       },
        "energy": {
         "type": "integer",
         "minimum": 0
@@ -2708,7 +2717,7 @@
            "type": "integer",
            "minimum": 1,
            "maximum": 12,
-           "description": "Copies spread evenly around the parent, or along it when `along` is true."
+           "description": "Copies spread evenly around the parent, or along it when `along` is true. Exactly 2 with a `turn` are a mirrored left and right pair: eyes, ears, wings, legs."
           },
           "size": {
            "type": "number",
@@ -2731,7 +2740,7 @@
            "type": "number",
            "minimum": -90,
            "maximum": 90,
-           "description": "Degrees from straight out: 90 up along the parent, -90 back down."
+           "description": "Degrees from straight out: 90 up along the parent, -90 back down. A single part at 90 sits on the end of its parent, like a cap on a stem."
           },
           "turn": {
            "type": "number",
@@ -2751,6 +2760,11 @@
            "minimum": 0,
            "maximum": 2,
            "description": "Which palette colour."
+          },
+          "color": {
+           "type": "string",
+           "pattern": "^#[0-9a-fA-F]{6}$",
+           "description": "Its own colour instead of a palette one."
           },
           "glow": {
            "type": "number",
@@ -3143,7 +3157,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "Absent or null: it can lay an egg now."
          },
          "born_at": {
           "type": "string",
@@ -3240,11 +3255,43 @@
          }
         }
        },
+       "climate_heading": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Where those weathers come to rest over the next ten minutes if nothing else changes.",
+        "properties": {
+         "heat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "water": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "light": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "charge": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "song": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         }
+        }
+       },
        "notes": {
         "type": "array",
         "items": {
          "type": "string",
-         "maxLength": 160
+         "maxLength": 300
         }
        },
        "registry": {
@@ -3661,7 +3708,7 @@
            "type": "integer",
            "minimum": 1,
            "maximum": 12,
-           "description": "Copies spread evenly around the parent, or along it when `along` is true."
+           "description": "Copies spread evenly around the parent, or along it when `along` is true. Exactly 2 with a `turn` are a mirrored left and right pair: eyes, ears, wings, legs."
           },
           "size": {
            "type": "number",
@@ -3684,7 +3731,7 @@
            "type": "number",
            "minimum": -90,
            "maximum": 90,
-           "description": "Degrees from straight out: 90 up along the parent, -90 back down."
+           "description": "Degrees from straight out: 90 up along the parent, -90 back down. A single part at 90 sits on the end of its parent, like a cap on a stem."
           },
           "turn": {
            "type": "number",
@@ -3704,6 +3751,11 @@
            "minimum": 0,
            "maximum": 2,
            "description": "Which palette colour."
+          },
+          "color": {
+           "type": "string",
+           "pattern": "^#[0-9a-fA-F]{6}$",
+           "description": "Its own colour instead of a palette one."
           },
           "glow": {
            "type": "number",
@@ -4096,7 +4148,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "Absent or null: it can lay an egg now."
          },
          "born_at": {
           "type": "string",
@@ -4193,11 +4246,43 @@
          }
         }
        },
+       "climate_heading": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Where those weathers come to rest over the next ten minutes if nothing else changes.",
+        "properties": {
+         "heat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "water": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "light": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "charge": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "song": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         }
+        }
+       },
        "notes": {
         "type": "array",
         "items": {
          "type": "string",
-         "maxLength": 160
+         "maxLength": 300
         }
        },
        "registry": {
@@ -4471,7 +4556,7 @@
            "type": "integer",
            "minimum": 1,
            "maximum": 12,
-           "description": "Copies spread evenly around the parent, or along it when `along` is true."
+           "description": "Copies spread evenly around the parent, or along it when `along` is true. Exactly 2 with a `turn` are a mirrored left and right pair: eyes, ears, wings, legs."
           },
           "size": {
            "type": "number",
@@ -4494,7 +4579,7 @@
            "type": "number",
            "minimum": -90,
            "maximum": 90,
-           "description": "Degrees from straight out: 90 up along the parent, -90 back down."
+           "description": "Degrees from straight out: 90 up along the parent, -90 back down. A single part at 90 sits on the end of its parent, like a cap on a stem."
           },
           "turn": {
            "type": "number",
@@ -4514,6 +4599,11 @@
            "minimum": 0,
            "maximum": 2,
            "description": "Which palette colour."
+          },
+          "color": {
+           "type": "string",
+           "pattern": "^#[0-9a-fA-F]{6}$",
+           "description": "Its own colour instead of a palette one."
           },
           "glow": {
            "type": "number",
@@ -4935,7 +5025,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "Absent or null: it can lay an egg now."
          },
          "born_at": {
           "type": "string",
@@ -5117,11 +5208,43 @@
          }
         }
        },
+       "climate_heading": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Where those weathers come to rest over the next ten minutes if nothing else changes.",
+        "properties": {
+         "heat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "water": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "light": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "charge": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "song": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         }
+        }
+       },
        "notes": {
         "type": "array",
         "items": {
          "type": "string",
-         "maxLength": 160
+         "maxLength": 300
         }
        },
        "registry": {
@@ -6750,7 +6873,8 @@
                 {
                  "type": "null"
                 }
-               ]
+               ],
+               "description": "Absent or null: it can lay an egg now."
               },
               "born_at": {
                "type": "string",
@@ -8844,7 +8968,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "Absent or null: it can lay an egg now."
          },
          "born_at": {
           "type": "string",
@@ -11153,7 +11278,8 @@
            {
             "type": "null"
            }
-          ]
+          ],
+          "description": "Absent or null: it can lay an egg now."
          },
          "born_at": {
           "type": "string",

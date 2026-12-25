@@ -48,8 +48,9 @@ export interface Planet {
 export const bondKey = (a: string, b: string) => (a < b ? `${a}:${b}` : `${b}:${a}`);
 export const awake = (p: Planet) => p.beings.filter((b) => b.status === 'awake');
 
-const ZH_A = ['蜷', '眠', '萤', '烛', '砚', '鲤', '雀', '榴', '盏', '缀', '泊', '栖', '旋', '絮', '砾', '澄'], ZH_B = ['星', '丘', '屿', '壤', '庐', '洲', '塬', '湾', '岫', '谷'];
-const EN_A = ['Quill', 'Marrow', 'Thimble', 'Ochre', 'Pith', 'Lumen', 'Sable', 'Wren', 'Tansy', 'Bramble', 'Cobble', 'Juniper', 'Sorrel', 'Vesper', 'Nettle', 'Pollen'], EN_B = ['hollow', 'reach', 'rest', 'mere', 'fall', 'wake', 'crest', 'haven', 'drift', 'moor'];
+const ZH_A = ['蜷', '眠', '萤', '烛', '砚', '鲤', '雀', '榴', '盏', '缀', '泊', '栖', '旋', '絮', '砾', '澄', '岚', '霁', '粟', '棠', '苔', '珀', '螺', '鸢', '梧', '沐', '漪', '晷', '蓼', '椿', '琥', '汀', '芦', '杳', '笙', '灯', '麓', '薇', '鹭', '霭'], ZH_B = ['星', '丘', '屿', '壤', '庐', '洲', '塬', '湾', '岫', '谷', '坞', '浦', '原', '汀', '冈', '泽', '墟', '野'];
+const EN_A = ['Quill', 'Marrow', 'Thimble', 'Ochre', 'Pith', 'Lumen', 'Sable', 'Wren', 'Tansy', 'Bramble', 'Cobble', 'Juniper', 'Sorrel', 'Vesper', 'Nettle', 'Pollen', 'Amber', 'Finch', 'Clover', 'Saffron', 'Heron', 'Larch', 'Myrtle', 'Otter', 'Pebble', 'Russet', 'Sedge', 'Tallow', 'Umber', 'Yarrow', 'Bracken', 'Cinder', 'Dapple', 'Elder', 'Fennel', 'Gossamer', 'Hazel', 'Indigo', 'Kestrel', 'Lichen'], EN_B = ['hollow', 'reach', 'rest', 'mere', 'fall', 'wake', 'crest', 'haven', 'drift', 'moor', 'bourne', 'dell', 'ford', 'glen', 'heath', 'holm', 'strand', 'tarn'];
+const EN_C = ['Far', 'Old', 'Little', 'High', 'Lower', 'Outer', 'Upper', 'New'];
 
 /** The whole planet follows from its seed: biome, places, weather and the three essences in its pocket. */
 export function genesis(o: { id: string; seed: string; now: number; kind?: Planet['kind']; biome?: Biome; units?: number; moves?: number | null; mode?: Mode; goal?: string }): Planet {
@@ -60,10 +61,10 @@ export function genesis(o: { id: string; seed: string; now: number; kind?: Plane
   const lean = [...new Set(regions.flatMap((x) => x.leans))], first: Element[] = [b.native];
   for (let i = 0; first.length < Math.min(RULES.startUnits, 3); i++) { const e = pick(r(`start:${i}`), lean); if (!first.includes(e)) first.push(e); }
   for (let i = 0; first.length < (o.units ?? RULES.startUnits); i++) first.push(pick(r(`extra:${i}`), lean));
-  const two = r('name') < 0.5;
+  const two = r('name') < 0.75;
   return {
     id: o.id, kind: o.kind ?? 'home', biome, seed: o.seed, rule: RULE_VERSION, look: int32(r('look')), draws: 1, skies: 0,
-    name: { zh: pick(r('zh:a'), ZH_A) + (two ? pick(r('zh:c'), ZH_A) : '') + pick(r('zh:b'), ZH_B), en: pick(r('en:a'), EN_A) + pick(r('en:b'), EN_B) },
+    name: { zh: pick(r('zh:a'), ZH_A) + (two ? pick(r('zh:c'), ZH_A) : '') + pick(r('zh:b'), ZH_B), en: (r('en:c') < 0.4 ? pick(r('en:d'), EN_C) + ' ' : '') + pick(r('en:a'), EN_A) + pick(r('en:b'), EN_B) },
     energy: RULES.startEnergy, energy_at: o.now, climate, climate_at: o.now, regions,
     units: first.map((element, i) => ({ id: rollId(o.seed, o.id, `start:${i}`), element, from: 'start', at: o.now })), beings: [], bonds: {}, events: [], marks: [],
     version: 1, epoch: 1, mode: o.mode ?? 'manual', goal: o.goal ?? '', moves: o.moves ?? null, mutated_at: 0, next_event_at: o.now + RULES.eventGapMs, ticked_at: o.now, created_at: o.now,

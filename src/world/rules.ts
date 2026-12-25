@@ -1,5 +1,5 @@
 /** Every tunable number of the game. A receipt names the version it was decided under, so change the version with the numbers. */
-export const RULE_VERSION = 'w4.2';
+export const RULE_VERSION = 'w4.3';
 
 export const RARITIES = ['common', 'uncommon', 'rare', 'exceptional'] as const;
 export type Rarity = (typeof RARITIES)[number];

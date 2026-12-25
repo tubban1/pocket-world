@@ -27,6 +27,8 @@ export interface Part {
   along: boolean;
   tint: 0 | 1 | 2;
   glow: number;
+  /** A colour of its own, for the red cap of a mushroom or a black hat. Otherwise `tint` picks from the palette. */
+  color?: string;
 }
 export const FORMS = ['tree', 'medusa', 'serpent', 'strider', 'moth', 'bloom', 'spire', 'shell', 'choir', 'whale', 'wisp', 'crawler'] as const;
 export type Form = (typeof FORMS)[number];
@@ -81,7 +83,7 @@ export const MUTATION: Record<Mutation, { tier: 0 | 1 | 2 | 3; name: Text }> = {
 };
 
 export interface Genome {
-  v: 1; kind: 'life' | 'object'; elements: Element[]; form: Form | ObjectForm; skin: Skin; motion: Motion; aura: Aura;
+  v: 1; kind: 'life' | 'object'; elements: Element[]; form: Form | ObjectForm; /** Which animal it is, when the wish or the dice named one. See breeds.ts. */ breed?: string; skin: Skin; motion: Motion; aura: Aura;
   /** 1 fits in a hand, 5 is larger than the mountains. */
   stature: number; parts: Part[]; palette: [string, string, string]; powers: Power[]; strength: number;
   traits: Trait[]; mutations: Mutation[]; seed: number; generation: number; stage: number;
@@ -89,18 +91,19 @@ export interface Genome {
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const r2 = (v: number) => Math.round(v * 100) / 100;
+const HEX = /^#[0-9a-f]{6}$/i;
 export function tidyPart(p: Partial<Part> & { shape: Shape }, i: number): Part {
   const n = (v: unknown, d: number, lo: number, hi: number) => r2(clamp(typeof v === 'number' && Number.isFinite(v) ? v : d, lo, hi));
   return {
     shape: p.shape, on: i === 0 ? -1 : Math.round(clamp(p.on ?? 0, -1, i - 1)), count: Math.round(n(p.count, 1, 1, 12)), size: n(p.size, 0.6, 0.08, 2.4), stretch: n(p.stretch, 1, 0.25, 5),
-    at: n(p.at, 0.5, 0, 1), tilt: n(p.tilt, i === 0 ? 90 : 0, -90, 90), turn: n(p.turn, 0, -360, 360), curl: n(p.curl, 0, -1, 1), along: !!p.along, tint: Math.round(clamp(p.tint ?? 0, 0, 2)) as 0 | 1 | 2, glow: n(p.glow, 0, 0, 1),
+    at: n(p.at, 0.5, 0, 1), tilt: n(p.tilt, i === 0 ? 90 : 0, -90, 90), turn: n(p.turn, 0, -360, 360), curl: n(p.curl, 0, -1, 1), along: !!p.along, tint: Math.round(clamp(p.tint ?? 0, 0, 2)) as 0 | 1 | 2, glow: n(p.glow, 0, 0, 1), ...(typeof p.color === 'string' && HEX.test(p.color) ? { color: p.color.toLowerCase() } : {}),
   };
 }
 /** Copies multiply down the branches, so the whole body is counted, not just the list. */
-export const MAX_PIECES = 170;
+export const MAX_PIECES = 170, MAX_PARTS = 14;
 export function pieces(parts: Part[]): number[] { const n: number[] = []; for (const p of parts) n.push(p.count * (p.on < 0 ? 1 : n[p.on])); return n; }
 export function fit(parts: Part[]): Part[] {
-  const out = parts.slice(0, 12).map((p, i) => tidyPart(p, i));
+  const out = parts.slice(0, MAX_PARTS).map((p, i) => tidyPart(p, i));
   for (let guard = 0; guard < 80; guard++) {
     const n = pieces(out), total = n.reduce((a, b) => a + b, 0); if (total <= MAX_PIECES) break;
     let worst = 0; n.forEach((x, i) => { if (out[i].count > 1 && x > (out[worst].count > 1 ? n[worst] : 0)) worst = i; }); out[worst].count = Math.max(1, out[worst].count - 1);
@@ -166,6 +169,6 @@ export const nativeOf = (b: Biome) => BIOME[b].native;
 export function traitKey(g: Genome): string {
   const shapes = [...new Set(g.parts.map((p) => p.shape))].sort().join('+');
   const odd = g.mutations.filter((m) => MUTATION[m].tier >= 2).sort().join('+');
-  return [g.kind, [...g.elements].sort((a, b) => ELEMENTS.indexOf(a) - ELEMENTS.indexOf(b)).join('+'), g.form, g.skin, g.motion, [...g.powers].sort().join('+'), shapes, odd].join('|');
+  return [g.kind, [...g.elements].sort((a, b) => ELEMENTS.indexOf(a) - ELEMENTS.indexOf(b)).join('+'), g.breed ? `${g.form}:${g.breed}` : g.form, g.skin, g.motion, [...g.powers].sort().join('+'), shapes, odd].join('|');
 }
 export { wearable };

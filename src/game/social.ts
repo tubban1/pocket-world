@@ -3,7 +3,7 @@ import { token } from '../core/secrets.ts';
 import { challengeOf, openArena, score, type Score } from '../world/arena.ts';
 import { BIOME, ELEMENT, type Element, type Locale, type Text } from '../world/elements.ts';
 import { coin } from '../world/dream.ts';
-import { cross, discover, create, evolve, gain, hatch, twin, beingOf, Turn } from '../world/engine.ts';
+import { cross, discover, create, evolve, gain, hatch, settle, twin, beingOf, Turn } from '../world/engine.ts';
 import { hexToHsl, hslToHex } from '../world/genome.ts';
 import { commitment, rolls } from '../world/random.ts';
 import { refuse } from '../world/refuse.ts';
@@ -142,7 +142,7 @@ export async function replayOf(app: App, arena_id: string, l: Locale) {
 }
 export function replay(arena_id: string, seed: string, moves: any[]) {
   const p = openArena(arena_id, seed), { objective } = challengeOf(seed);
-  for (const m of moves) { const t = new Turn(p, arenaNow(p)); if (m.do === 'discover') discover(t, m.region_id); else if (m.do === 'evolve') evolve(t, m); else create(t, m.do === 'create_object' ? 'object' : 'life', { ...m, concept: clean(m.concept ?? ''), traits: m.traits ?? [] }); }
+  for (const m of moves) { const t = new Turn(p, arenaNow(p)); if (m.do === 'discover') discover(t, m.region_id); else if (m.do === 'evolve') evolve(t, m); else create(t, m.do === 'create_object' ? 'object' : 'life', { ...m, concept: clean(m.concept ?? ''), traits: m.traits ?? [] }); t.now = arenaNow(p); settle(t); }
   return score(p, objective);
 }
 
@@ -201,7 +201,7 @@ const revokeLink = async (c: Call, i: Input) => act(c, 'revoke_link', i, { loose
 export async function neighbours(c: Call, world_id: string, max = 8) {
   const now = c.app.now(), rows = await c.app.db.q(`SELECT p.id, p.name, p.biome, p.look, p.house, p.climate, n.via, (SELECT count(*)::int FROM pw.lives l WHERE l.planet_id=p.id AND l.status='awake') AS lives, (SELECT coalesce(jsonb_agg(jsonb_build_object('resource_id', u.id, 'element', u.element)), '[]') FROM pw.essences u WHERE u.planet_id=p.id AND u.spent_at IS NULL) AS units,
       (SELECT jsonb_build_object('id', l.id, 'title', l.title, 'form', l.genome->'form') FROM pw.lives l WHERE l.planet_id=p.id AND l.status='awake' AND l.kind='life' ORDER BY (l.genome->>'stage')::int DESC, l.comfort DESC LIMIT 1) AS star
-    FROM pw.planets p LEFT JOIN pw.neighbours n ON n.planet_id=$1 AND n.other_id=p.id WHERE p.kind='home' AND p.deleted_at IS NULL AND p.id <> $1 AND (p.open OR p.house OR n.via IS NOT NULL) AND (p.house OR n.via IS NOT NULL OR p.seen_at > $2) ORDER BY (n.via IS NOT NULL) DESC, n.at DESC NULLS LAST, p.house, p.seen_at DESC LIMIT $3`, [world_id, ts(now - 7 * DAY), max]);
+    FROM pw.planets p LEFT JOIN pw.neighbours n ON n.planet_id=$1 AND n.other_id=p.id WHERE p.kind='home' AND p.deleted_at IS NULL AND p.id <> $1 AND (p.open OR p.house OR n.via IS NOT NULL) AND (p.house OR n.via IS NOT NULL OR p.seen_at > $2) ORDER BY (n.via IS NOT NULL) DESC, n.at DESC NULLS LAST, row_number() OVER (PARTITION BY p.house ORDER BY p.seen_at DESC), p.house LIMIT $3`, [world_id, ts(now - 7 * DAY), max]);
   return rows.map((r) => ({ world_id: r.id, name: r.name[c.locale], biome: r.biome, biome_name: BIOME[r.biome as Planet['biome']].name[c.locale], look: r.look, house: r.house, via: r.via ?? null, lives: r.lives, resources: r.units.map((u: any) => ({ ...u, name: ELEMENT[u.element as Element].name[c.locale] })), star: r.star ? { entity_id: r.star.id, name: r.star.title[c.locale], form: r.star.form } : null }));
 }
 /** Everything waiting for an answer, and everything you are waiting for. */

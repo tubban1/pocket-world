@@ -1,12 +1,12 @@
 import type { Q } from '../core/db.ts';
 import { acceptable, clean } from '../core/moderation.ts';
 import { canonical, sha256, token } from '../core/secrets.ts';
-import { challengeOf, score, type Objective } from '../world/arena.ts';
-import type { Element, Locale } from '../world/elements.ts';
-import { create, discover, evolve, judge, propose, type Turn } from '../world/engine.ts';
+import { arenaNow, challengeOf, score, type Objective } from '../world/arena.ts';
+import type { Axis, Element, Locale } from '../world/elements.ts';
+import { create, discover, evolve, judge, propose, settle, targetOf, type Turn } from '../world/engine.ts';
 import { Refusal, refuse } from '../world/refuse.ts';
 import { RULES } from '../world/rules.ts';
-import { genesis, type Being, type Mode } from '../world/state.ts';
+import { genesis, type Being, type Mode, type Planet } from '../world/state.ts';
 import { allow, guestHash, homeOf, limit, newWorldKey, owns, scopeOf, type Actor } from './auth.ts';
 import { blankWorld, count, insertWorld, lockWorlds, need, newId, readWorld, saveWorld, schedule, ts, turnOf, unschedule, type App, type World } from './store.ts';
 import { being, factText, nextActions, planet, sky, standing, RULEBOOK, type Detail, type Next } from './view.ts';
@@ -43,6 +43,7 @@ export async function act(c: Call, tool: string, i: Input, o: { others?: string[
       if (!o.loose && !c.steward && i.expected_version !== w.p.version) { news = (await q('SELECT kind, params FROM pw.chronicle WHERE planet_id=$1 ORDER BY seq DESC LIMIT 3', [w.p.id])).reverse().map((r) => factText(r.kind, r.params, c.locale, w.p)); refuse('stale', { v: w.p.version }); }
       const turns = new Map<string, Turn>(), other = (id: string) => { const x = worlds.get(id) ?? refuse('not_found'); if (!turns.has(id)) turns.set(id, turnOf(x, now)); return { w: x, t: turns.get(id)! }; };
       const { t } = other(w.p.id), out = await body({ q, w, t, receipt: key.id, now, other });
+      if (w.p.kind === 'arena') { t.now = arenaNow(w.p); settle(t); } // the move itself took five minutes
       const resolved = judge(t); for (const [id, x] of turns) await saveWorld(q, worlds.get(id)!, x, { receipt: key.id, command: id === w.p.id });
       await out.after?.();
       const result = { status: 'ok' as const, receipt_id: key.id, replayed: false, world_id: w.p.id, world_version: w.p.version, control_epoch: w.p.epoch, rule_version: w.p.rule, draw: out.draw ?? null, delta: { ...out.delta, ...(out.next ? {} : { energy: w.p.moves ?? w.p.energy, resources: w.p.units.map((u) => ({ resource_id: u.id, element: u.element })) }), ...(w.p.kind === 'arena' ? { arena: standing(w.p, challengeOf(w.p.seed).objective) } : {}), sky_resolved: resolved.map((e) => sky(w.p, e, c.locale)) }, ...out.extra, next_actions: out.next ?? nextActions(w, c.locale, now) };
@@ -60,20 +61,22 @@ export async function register(x: { q: Q; now: number }, w: World, t: Turn, b: B
   if (r.first && arrival) t.fact('first_of_kind', [b.id], { title: b.title });
   return { first: r.first as boolean, seen: Number(r.seen) };
 }
+/** Where the weathers that just moved will come to rest if nothing else changes. */
+const heading = (p: Planet, moved: object) => { const to = targetOf(p); return Object.fromEntries((Object.keys(moved) as Axis[]).map((a) => [a, Math.round(to[a])])); };
 /** Arena moves are kept as they were made, so anyone can replay a finished run from its seed. */
 async function log(x: Ctx, move: Record<string, unknown>) { if (x.w.p.kind === 'arena') await x.q('UPDATE pw.scores SET moves = moves || $2::jsonb WHERE arena_id=$1', [x.w.p.id, JSON.stringify([move])]); }
 
 export const PLAY: Record<string, (c: Call, i: Input) => Promise<any>> = {
   discover_resources: (c, i) => act(c, 'discover_resources', i, {}, async (x) => {
     const r = discover(x.t, i.region_id); await log(x, { do: 'discover', region_id: i.region_id });
-    return { draw: r.draw, delta: { kind: 'found', region_id: r.region, found: r.found.map((u) => ({ resource_id: u.id, element: u.element })) } };
+    return { draw: r.draw, delta: { kind: 'found', region_id: r.region, found: r.found.map((u) => ({ resource_id: u.id, element: u.element })), ...(r.found.length > 1 ? { notes: [c.locale === 'zh' ? '运气好：这次多找到了一份（8% 的机会）。' : 'Lucky: a second one turned up (an 8% chance).'] } : {}) } };
   }),
   create_life: (c, i) => make(c, i, 'life'),
   create_object: (c, i) => make(c, i, 'object'),
   evolve_entity: (c, i) => act(c, 'evolve_entity', i, {}, async (x) => {
     const r = evolve(x.t, { entity_id: i.entity_id, resource_id: i.resource_id, desired_trait: words(i.desired_trait, 120), design: i.design }); await log(x, { do: 'evolve', ...i, idempotency_key: undefined, world_id: undefined, expected_version: undefined, control_epoch: undefined });
     const known = await register(x, x.w, x.t, r.being, false);
-    return { draw: r.draw, delta: { kind: 'evolved', entity: being(r.being, c.locale, detailOf(c)), spent: [r.spent], rarity: r.rarity, gained: { mutations: r.mutations, power: r.power, lost_power: r.lost, stature: r.grew }, climate_shift: r.climate, notes: r.notes.map((n) => n[c.locale]), registry: known } };
+    return { draw: r.draw, delta: { kind: 'evolved', entity: being(r.being, c.locale, detailOf(c)), spent: [r.spent], rarity: r.rarity, gained: { mutations: r.mutations, power: r.power, lost_power: r.lost, stature: r.grew }, climate_shift: r.climate, climate_heading: heading(x.w.p, r.climate), notes: r.notes.map((n) => n[c.locale]), registry: known } };
   }),
   propose_event: (c, i) => act(c, 'propose_event', i, {}, (x) => {
     const e = propose(x.t, { title: words(i.title, 40) || refuse('invalid', { detail: 'title' }), story: words(i.story, 300), sky: i.sky, region_id: i.region_id, wish: i.wish });
@@ -101,7 +104,7 @@ const make = (c: Call, i: Input, kind: Being['kind']) => act(c, `create_${kind}`
   await log(x, { do: `create_${kind}`, resource_ids: i.resource_ids, concept: i.concept, traits: i.traits, region_id: i.region_id, design: i.design });
   const known = await register(x, x.w, x.t, r.being);
   if (x.w.p.kind === 'home' && !c.steward) { const n = x.w.p.beings.filter((b) => b.origin === 'made').length; if (n <= 2) await count(c.app, x.q, n === 1 ? 'activation' : 'repeat_creation', x.w.p.id, x.w.cohort); }
-  return { draw: r.draw, delta: { kind: 'born', entity: being(r.being, c.locale, detailOf(c)), spent: r.spent, tension: r.tension, rarity: r.being.rarity, climate_shift: r.climate, notes: r.notes.map((n) => n[c.locale]), registry: known } };
+  return { draw: r.draw, delta: { kind: 'born', entity: being(r.being, c.locale, detailOf(c)), spent: r.spent, tension: r.tension, rarity: r.being.rarity, climate_shift: r.climate, climate_heading: heading(x.w.p, r.climate), notes: r.notes.map((n) => n[c.locale]), registry: known } };
 });
 /** Taking or giving control always turns the epoch, so whatever was decided before the switch can no longer land. */
 export async function control(q: Q, w: World, t: Turn, mode: Mode, now: number) {
