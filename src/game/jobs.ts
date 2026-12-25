@@ -102,7 +102,9 @@ export async function ensureHouse(app: App) {
   const now = app.now(), have = new Set((await app.db.q('SELECT biome FROM pw.planets WHERE house AND deleted_at IS NULL')).map((r) => r.biome));
   for (const biome of BIOMES) if (!have.has(biome)) await app.db.tx(async (q) => {
     const id = newId(), p = genesis({ id, seed: token(32), now, biome, mode: 'rule' }), w = blankWorld(p, { house: true, cohort: 'house', open: true }); await insertWorld(q, w);
-    const t = turnOf(w, now), { being } = create(t, 'life', { resource_ids: p.units.slice(0, 2).map((u) => u.id), concept: FIRST[biome].en, traits: [] }); being.story = FIRST[biome]; await register({ q, now }, w, t, being); await saveWorld(q, w, t);
+    const t = turnOf(w, now), { being, draw } = create(t, 'life', { resource_ids: p.units.slice(0, 2).map((u) => u.id), concept: FIRST[biome].en, traits: [] }); being.story = FIRST[biome]; await register({ q, now }, w, t, being);
+    // Made by the house, and written down like anyone's: what was spent, on which draw, under which rules.
+    const receipt = newId(); await q('INSERT INTO pw.receipts (id, scope, idempotency_key, tool, payload_hash, planet_id, at, draw, rule) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [receipt, 'house', id, 'create_life', '', id, ts(now), draw, p.rule]); await saveWorld(q, w, t, { receipt });
     await schedule(q, 'tick', id, id, now + 5_000); await schedule(q, 'host', id, id, now + 6_000, 1);
   }).catch((e: any) => { if (e.code !== '23505') throw e; });
 }
