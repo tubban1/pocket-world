@@ -51,13 +51,16 @@ export const POWER_OF: Record<Element, Power[]> = { seed: ['bear', 'pollinate', 
 const POWER_WORDS: Partial<Record<Trait, Power>> = { luminous: 'glow', conductive: 'conduct', singing: 'sing', armored: 'shelter', nocturnal: 'dream', gentle: 'mend', blooming: 'pollinate', frozen: 'cool', molten: 'warm', aquatic: 'drink', fruiting: 'bear', wandering: 'wander', swarming: 'pollinate' };
 const MOTION_OF: Record<Form | ObjectForm, Motion> = { tree: 'sway', medusa: 'pulse', serpent: 'coil', strider: 'stride', moth: 'flutter', bloom: 'sway', spire: 'still', shell: 'pulse', choir: 'sway', whale: 'drift', wisp: 'orbit', crawler: 'stride', beacon: 'still', arch: 'still', bell: 'sway', well: 'still', nest: 'still', obelisk: 'still' };
 
+/** A power asked for by its own name is heard as that power, in either language. */
+const POWER_SAID: [Power, RegExp][] = [['bear', /挂果|结果|bears? fruit|fruiting/i], ['conduct', /引导|导电|\bconduct/i], ['shelter', /庇护|遮蔽|shelter/i], ['pollinate', /授粉|pollinat/i], ['sing', /歌唱|\bsings?\b|singing/i], ['glow', /照明|照亮|lights? up|\bglow/i], ['drink', /汲水|吸水|\bdrinks?\b/i], ['warm', /发热|变暖|\bwarm/i], ['cool', /降温|变凉|\bcool/i], ['dream', /织梦|\bdream/i], ['mend', /安抚|调解|\bmend/i], ['wander', /漫游|\bwander/i]];
+export const powersIn = (text: string, traits: Trait[] = heard(text, TRAIT_WORDS)): Power[] => [...new Set([...heard(text, POWER_SAID), ...traits.map((t) => POWER_WORDS[t]).filter((p): p is Power => !!p)])];
 export interface Reading { form: Form | ObjectForm; /** A second creature or plant named in the wish, to be worn or carried. */ bears: Form | null; skin: Skin | null; motion: Motion; aura: Aura; stature: number; traits: Trait[]; powers: Power[] }
 /** Turn a wish into a build. Same words, same essences and same seed always read the same way. */
 export function read(kind: 'life' | 'object', concept: string, asked: Trait[], els: Element[], seed: number): Reading {
   const h = listen(concept), r = mulberry(seed ^ 0x51f), any = <T>(l: readonly T[]) => l[Math.floor(r() * l.length)], traits = [...new Set([...asked, ...h.traits])].slice(0, 6);
   const main = els[Math.floor(r() * els.length)], form: Form | ObjectForm = kind === 'object' ? h.objects[0] ?? any(OBJECT_FORMS) : h.forms[0] ?? any(FORMS_OF[main]);
   const has = (t: Trait) => traits.includes(t);
-  const wanted = traits.map((t) => POWER_WORDS[t]).filter((p): p is Power => !!p), natural = els.map((e) => any(POWER_OF[e])), powers = [...new Set([...wanted, ...natural])].filter((p) => kind === 'life' || !['bear', 'wander', 'pollinate'].includes(p)).slice(0, els.length === 3 ? 3 : 2);
+  const wanted = powersIn(concept, traits), natural = els.map((e) => any(POWER_OF[e])), powers = [...new Set([...wanted, ...natural])].filter((p) => kind === 'life' || !['bear', 'wander', 'pollinate'].includes(p)).slice(0, els.length === 3 ? 3 : 2);
   const motion = h.motions[0] ?? (has('floating') ? 'drift' : has('winged') && kind === 'life' ? 'flutter' : MOTION_OF[form]);
   return {
     form, bears: h.forms.find((f) => f !== form) ?? null, skin: h.skins[0] ?? (has('translucent') ? 'glass' : has('armored') ? 'scale' : has('molten') ? 'ember' : has('ancient') ? 'stone' : null), motion, aura: h.auras[0] ?? (r() < 0.62 ? AURA_OF[main] : 'none'),

@@ -56,7 +56,7 @@ export type Reason = keyof typeof REASONS;
 const RETRYABLE = new Set<Reason>(['stale', 'settling', 'too_fast', 'internal', 'tired', 'resting', 'asleep']);
 
 export class Refusal extends Error {
-  readonly reason: Reason; readonly params: Record<string, string | number>; at: { world_version?: number; control_epoch?: number } = {};
+  readonly reason: Reason; readonly params: Record<string, string | number>; at: { world_version?: number; control_epoch?: number; changed?: string[] } = {};
   constructor(reason: Reason, params: Record<string, string | number> = {}) { super(reason); this.reason = reason; this.params = params; }
   get code(): Code { return REASONS[this.reason][0]; }
   envelope(l: Locale) {

@@ -21,6 +21,7 @@ export class Heavens {
   paint(seed: number, key: string) {
     if (key === this.key) return; this.key = key; (this.baker.uniforms.uSeed.value as T.Vector3).set((seed % 97) * 0.31, (seed % 61) * 0.47, (seed % 37) * 0.7); const s = new T.Scene(), m = new T.Mesh(new T.SphereGeometry(5, 32, 20), this.baker), c = new T.CubeCamera(0.1, 20, this.cube); s.add(m); c.update(this.renderer, s); m.geometry.dispose();
   }
+  forget() { this.key = ''; }
   dispose() { this.cube.dispose(); this.baker.dispose(); for (const x of [this.dome, this.stars]) { x.geometry.dispose(); (x.material as T.Material).dispose(); } }
 }
 

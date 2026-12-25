@@ -52,6 +52,15 @@ describe('G4 challenge', () => {
   test('today’s challenge can be played once, scored for people and agents apart', async () => {
     const p = await c.join(), x = await p.ok('play_challenge', { challenge_id: 'today' }), again = await p.ok('play_challenge', { challenge_id: 'today' }); expect(again.arena_id).toBe(x.arena_id); await playOut(p, x.arena_id); refused(await p.call('play_challenge', { challenge_id: 'today' }), 'CONFLICT', 'played'); const b = (await p.ok('observe_world')).challenge; expect(b.mine.finished).toBe(true); expect(b.humans.some((r: any) => r.me)).toBe(true); expect(b.agents.some((r: any) => r.me)).toBe(false); expect((await p.look()).energy.now).toBe(10);
   });
+  test('entering points at the arena, and every move there says how you stand', async () => {
+    const p = await c.join({ origin: 'mcp' }), x = await p.call('play_challenge', { challenge_id: 'today' }); expect(x.next_actions).toMatchObject([{ tool: 'observe_world', arguments: { world_id: x.delta.arena_id } }]); expect(x.delta.energy).toBeUndefined();
+    const v = await p.ok('observe_world', { world_id: x.delta.arena_id }); expect(v.rules[1]).toContain('60 × progress'); expect(v.planet.arena.moves_left).toBe(8);
+    const d = await p.ok('discover_resources', { world_id: x.delta.arena_id, region_id: v.planet.regions[0].region_id }), now = (await p.ok('observe_world', { world_id: x.delta.arena_id })).planet.arena; expect(d.arena).toEqual(now); expect(d.arena.moves_left).toBe(7);
+  });
+  test('a duel is called a duel in both histories, and the winner is told what it brought', async () => {
+    const [a, b] = await pair(), inv = await a.ok('challenge_agent', { target_world_id: b.id, challenge_id: 'new' }), acc = await b.call('respond_challenge', { invitation_id: inv.invitation_id, accept: true }); expect(acc.delta.kind).toBe('duel_on'); expect(acc.next_actions[0].arguments.world_id).toBe(acc.delta.arena_id); const mine = (await a.ok('observe_world')).inbox.challenges[0];
+    await playOut(a, mine.arena_id); await b.call('finish_challenge', { world_id: acc.delta.arena_id }); const told = (await a.ok('observe_world')).history.map((h: any) => h.text).join(' '); expect(told).toMatch(/A duel with .+ is on/); expect(told).toMatch(/Handed in a duel with/); expect(told).not.toMatch(/daily|today/); expect(told).toMatch(/Beat .+ It brought you one /);
+  });
   test('handing in early keeps the unused moves as points', async () => { const p = await c.join(), x = await p.ok('play_challenge', { challenge_id: 'today' }); const v = (await p.ok('observe_world', { world_id: x.arena_id })).planet; await p.ok('create_life', { world_id: x.arena_id, resource_ids: v.resources.slice(0, 2).map((u: any) => u.resource_id), concept: '', traits: [] }); const r = await p.call('finish_challenge', { world_id: x.arena_id }); expect(r.score.total).toBeGreaterThan(0); expect(r.score.efficiency).toBeGreaterThan(0); });
 });
 

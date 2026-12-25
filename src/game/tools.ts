@@ -8,7 +8,7 @@ import { drain, eraseWorld } from './jobs.ts';
 import { PLAY, arrive, attend, detailOf, lookAt, type Call, type Input, type Origin } from './play.ts';
 import { SOCIAL, board, claimEgg, finishRun, inbox, neighbours, previewGift, replayOf, viewDiscovery } from './social.ts';
 import { lockWorlds, need, readWorld, ts, type App, type World } from './store.ts';
-import { RULEBOOK, factText, nextActions } from './view.ts';
+import { NOTICE, RULEBOOK, factText, nextActions } from './view.ts';
 
 export interface Service { app: App; contracts: Contracts; provider: Provider | null; checkOutput: boolean }
 export interface Request { actor: Actor; locale: Locale; ip?: string; origin: Origin }
@@ -31,17 +31,17 @@ async function facts(c: Call, w: World, cursor: number, max: number) {
 /** One look at a planet, shaped for whoever is looking. Strangers never see goals, energy, history or mail. */
 async function sight(c: Call, id: string, detail: 'brief' | 'full', cursor?: number) {
   const { w, owner, view } = await lookAt(c, id, detail), arena = w.p.kind === 'arena' ? await replayOf(c.app, w.p.id, c.locale) : null;
-  if (!owner) return { planet: view, owner, ...(arena?.finished ? { challenge: arena } : {}) };
-  const home = w.p.kind === 'home', [hist, box, ch, near] = await Promise.all([facts(c, w, cursor ?? Math.max(0, w.seq - 12), cursor === undefined ? 12 : 100), home ? inbox(c, w.p.id) : null, home ? board(c, w.p.id) : arena, home ? neighbours(c, w.p.id, 6) : []]);
-  return { planet: view, owner, rules: RULEBOOK(c.locale), next_actions: nextActions(w, c.locale, c.app.now()), memory: { so_far: w.memory.counts, notable: w.memory.notable.map((n) => ({ kind: n.kind, at: n.at, text: factText(n.kind, { ...n.params }, c.locale, w.p) })) }, history: hist.events, ...(box ? { inbox: box } : {}), challenge: ch, neighbours: near, view_url: c.app.baseUrl };
+  if (!owner) return { planet: view, owner, notice: NOTICE(c.locale), ...(arena?.finished ? { challenge: arena } : {}) };
+  const full = detail === 'full', home = w.p.kind === 'home', [hist, box, ch, near] = await Promise.all([facts(c, w, cursor ?? Math.max(0, w.seq - 12), cursor === undefined ? 12 : 100), home ? inbox(c, w.p.id) : null, home ? board(c, w.p.id) : arena, home ? neighbours(c, w.p.id, full ? 6 : 4) : []]);
+  return { planet: view, owner, rules: RULEBOOK(c.locale, !home), next_actions: nextActions(w, c.locale, c.app.now()), memory: { so_far: w.memory.counts, notable: w.memory.notable.map((n) => ({ kind: n.kind, at: n.at, text: factText(n.kind, { ...n.params }, c.locale, w.p) })) }, history: full ? hist.events : hist.events.map((x) => ({ seq: x.seq, at: x.at, text: x.text })), ...(box ? { inbox: { ...box, notice: NOTICE(c.locale) } } : {}), challenge: ch, neighbours: near, view_url: c.app.baseUrl };
 }
 type Handler = (c: Call, i: Input, s: Service) => Promise<any>;
 const ok = (data: unknown) => ({ status: 'ok' as const, data });
 const READ: Record<string, Handler> = {
   observe_world: async (c, i, s) => { if (c.actor.guestId || c.actor.accountId) await catchUp(s, i.world_id); return ok(await sight(c, i.world_id, i.detail ?? 'brief', i.cursor)); },
-  open_world: async (c, i, s) => { const id = i.world_id ?? (await homeOf(c.app.db.q, c.actor)) ?? refuse('no_world'); await catchUp(s, id); return ok(await sight(c, id, 'brief')); },
+  open_world: async (c, i, s) => { const id = i.world_id ?? (await homeOf(c.app.db.q, c.actor)) ?? refuse('no_world'); await catchUp(s, id); const x: any = await sight(c, id, 'brief'); return ok({ planet: x.planet, owner: x.owner, ...(x.notice ? { notice: x.notice } : {}), ...(x.owner ? { next_actions: x.next_actions, view_url: x.view_url } : {}) }); },
   get_world_events: async (c, i) => { allow(c.actor, 'world:read'); const w = await attend(c, i.world_id); if (!owns(w, c.actor)) refuse('not_yours'); return ok(await facts(c, w, i.cursor ?? Math.max(0, w.seq - 30), i.limit ?? 30)); },
-  find_neighbours: async (c, i) => { allow(c.actor, 'world:read'); const w = need(await readWorld(c.app.db.q, i.world_id)); if (!owns(w, c.actor)) refuse('not_yours'); return ok({ neighbours: await neighbours(c, w.p.id, i.limit ?? 8) }); },
+  find_neighbours: async (c, i) => { allow(c.actor, 'world:read'); const w = need(await readWorld(c.app.db.q, i.world_id)); if (!owns(w, c.actor)) refuse('not_yours'); return ok({ neighbours: await neighbours(c, w.p.id, i.limit ?? 8), notice: NOTICE(c.locale) }); },
   preview_gift: async (c, i) => ok(await previewGift(c, i.gift_id)),
   view_discovery: async (c, i) => ok(await viewDiscovery(c, i.share_id)),
 };

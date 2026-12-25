@@ -1,6 +1,6 @@
-import { AURAS, FORMS, MOTIONS, MUTATIONS, MUTATION, OBJECT_FORMS, POWER, POWERS, SKINS, TRAITS, climateTarget, clamp, comfort, fit, hexToHsl, hslToHex, mood, paletteOf, tidyPart, traitKey, wearable, type Aura, type Form, type Genome, type Motion, type Mutation, type ObjectForm, type Part, type Power, type Shape, type Skin, type Trait, SHAPES } from './genome.ts';
+import { AURAS, FORMS, MOTIONS, MUTATIONS, MUTATION, OBJECT_FORMS, POWER, POWERS, SKINS, SKIN_NAME, TRAITS, climateTarget, clamp, comfort, fit, hexToHsl, hslToHex, mood, paletteOf, tidyPart, traitKey, wearable, type Aura, type Form, type Genome, type Motion, type Mutation, type ObjectForm, type Part, type Power, type Shape, type Skin, type Trait, SHAPES } from './genome.ts';
 import { AXES, AXIS, BIOME, ELEMENT, ELEMENTS, ringDistance, tension, type Axis, type Climate, type Element, type Text } from './elements.ts';
-import { cutOf, POWER_OF, blurb, coin, listen, read } from './dream.ts';
+import { cutOf, POWER_OF, blurb, coin, listen, powersIn, read } from './dream.ts';
 import { int32, pick, rollId, rolls, weighted, type Roll } from './random.ts';
 import { refuse } from './refuse.ts';
 import { RULES, rank, rarityOf, recover, type Rarity } from './rules.ts';
@@ -143,8 +143,10 @@ export function discover(t: Turn, region_id: string) {
   const { p } = t, r = regionOf(p, region_id);
   if (p.units.length >= RULES.bag) refuse('bag_full', { n: RULES.bag });
   pay(t, RULES.cost.discover);
-  const { roll, index } = draw(p), luck = roll('find'), odds: (readonly [Element, number])[] = [...r.leans.map((e, i) => [e, [46, 26, 14][i]] as const), ...ELEMENTS.filter((e) => !r.leans.includes(e)).map((e) => [e, 14 / 5] as const)];
-  const unit = gain(t, weighted(luck, odds), r.id, `unit:${index}`)!, extra = roll('double') < 0.08 ? gain(t, weighted(roll('find2'), odds), r.id, `unit:${index}:b`) : null;
+  const { roll, index } = draw(p), luck = roll('find'), held = (e: Element) => p.units.filter((u) => u.element === e).length;
+  // A planet turns up less of what already lies around, so searching never becomes a flood of one kind.
+  const odds = (): (readonly [Element, number])[] => ELEMENTS.map((e) => [e, ([46, 26, 14][r.leans.indexOf(e)] ?? 14 / 5) / (1 + held(e))] as const);
+  const unit = gain(t, weighted(luck, odds()), r.id, `unit:${index}`)!, extra = roll('double') < 0.08 ? gain(t, weighted(roll('find2'), odds()), r.id, `unit:${index}:b`) : null;
   t.fact('found', [], { region: r.id, elements: [unit, extra].filter((x): x is Unit => !!x).map((u) => u.element) });
   return { draw: index, found: [unit, extra].filter((x): x is Unit => !!x), region: r.id };
 }
@@ -170,14 +172,15 @@ export function evolve(t: Turn, i: EvolveInput) {
   if (!compatible(g, u.element)) refuse('clash', { e: `${ELEMENT[u.element].name.zh}` });
   settleGap(t); pay(t, RULES.cost.evolve);
   const [e] = spend(t, [i.resource_id]), { roll, index } = draw(p), seed = int32(roll('body')), rarity = p.kind === 'arena' ? 'common' as const : rarityOf(roll('rarity')), was = { ...p.climate }, h = listen(i.desired_trait), notes: Text[] = [];
-  const before = { form: g.form, powers: [...g.powers], stature: g.stature, key: b.key };
+  const before = { form: g.form, skin: g.skin, stature: g.stature };
   g.stage += 1; if (!g.elements.includes(e) || g.elements.length < 3) g.elements = [...g.elements, e].slice(-3);
   if (g.stage === 3 || g.stage === 5) g.stature = Math.min(5, g.stature + 1);
   for (const tr of h.traits.slice(0, 2)) if (!g.traits.includes(tr)) g.traits = [...g.traits, tr].slice(-8);
   const carried = [...new Set(g.elements.flatMap((x) => POWER_OF[x]))].filter((x) => g.kind === 'life' || !['bear', 'wander', 'pollinate'].includes(x));
   const told = read(g.kind, i.desired_trait, [], g.elements, seed), wish = [...(i.design?.powers ?? []).map((x) => oneOf(x, POWERS)).filter((x): x is Power => !!x), ...told.powers].filter((x) => !g.powers.includes(x)), got = wish.find((x) => carried.includes(x));
   for (const w of (i.design?.powers ?? []) as Power[]) if (oneOf(w, POWERS) && !carried.includes(w)) notes.push({ zh: `它的原质养不出「${POWER[w].name.zh}」。`, en: `Its essences cannot carry “${POWER[w].name.en}”.` });
-  if (got) g.powers = [...g.powers, got].slice(-3);
+  const lost = got && g.powers.length >= 3 ? g.powers[0] : null; if (got) g.powers = [...g.powers, got].slice(-3);
+  if (lost) notes.push({ zh: `它最多记得住三种能力：学会「${POWER[got!].name.zh}」，忘了「${POWER[lost].name.zh}」。`, en: `It can hold three powers: it learned “${POWER[got!].name.en}” and let go of “${POWER[lost].name.en}”.` });
   if (h.skins[0]) g.skin = h.skins[0]; if (h.motions[0]) g.motion = h.motions[0]; if (h.auras[0]) g.aura = h.auras[0];
   // New growth: what the designer drew, or a graft in the handwriting of the essence it just took in.
   const own = shaped(i.design?.parts).slice(0, 3), worn = own.length || g.kind !== 'life' ? undefined : h.forms.find((f) => f !== g.form), graft = own.length ? own : worn ? carry([], g.form, worn, seed).map((x, n) => tidyPart(x, n + 1)) : [sketch(g.kind === 'life' ? pick(roll('graft'), FORMS) : pick(roll('graft'), OBJECT_FORMS), [e, ...g.elements], seed)[1 + Math.floor(roll('limb') * 3)]].filter((x): x is Part => !!x);
@@ -186,10 +189,11 @@ export function evolve(t: Turn, i: EvolveInput) {
   const mixed = paletteOf([e, ...g.elements]); g.palette = colours(i.design?.palette, [g.palette[0], g.palette[1], mixed[2]]);
   g.strength = Math.min(2.5, Math.round((g.strength + 0.2 + rank(rarity) * 0.15) * 100) / 100);
   const gained = mutationsFor(rarity, tension(g.elements) === 'clash', g.mutations, roll); for (const [n, m] of gained.entries()) mutate(g, m, seed + n);
+  if (g.skin !== before.skin) notes.push({ zh: `它的身体从${SKIN_NAME[before.skin].zh}变成了${SKIN_NAME[g.skin].zh}。`, en: `Its body turned from ${SKIN_NAME[before.skin].en} to ${SKIN_NAME[g.skin].en}.` });
   if (rank(rarity) > rank(b.rarity)) b.rarity = rarity;
   b.key = traitKey(g); t.touch(b); t.fact('evolved', [b.id], { title: b.title, element: e, stage: g.stage, mutations: gained, power: got ?? null, wish: i.desired_trait });
   breathe(t, 0.25);
-  return { draw: index, being: b, spent: e, rarity, mutations: gained, power: got ?? null, grew: g.stature - before.stature, climate: shift(was, p.climate), notes };
+  return { draw: index, being: b, spent: e, rarity, mutations: gained, power: got ?? null, lost, grew: g.stature - before.stature, climate: shift(was, p.climate), notes };
 }
 
 // ── The sky answers ─────────────────────────────────────────────────────────────────────────────
@@ -314,11 +318,13 @@ export function tick(t: Turn): SkyEvent | null {
 
 // ── Lives that cross between planets ────────────────────────────────────────────────────────────
 /** Two parents, one child: body from one, crown from the other, colours from both, and a mutation of its own. */
-export function cross(a: Genome, b: Genome, roll: Roll, native?: Element, heir = false): Birth {
+/** `wish` is what the two sides said they wanted: it colours how the child looks and moves, and picks among powers the parents already carry. */
+export function cross(a: Genome, b: Genome, roll: Roll, native?: Element, heir = false, wish = ''): Birth {
+  const said = listen(wish), hoped = powersIn(wish);
   const seed = int32(roll('body')), [m, o] = heir || roll('mother') < 0.5 ? [a, b] : [b, a], els = [...new Set([m.elements[0], o.elements[0], ...(native ? [native] : [m.elements[1] ?? o.elements[1] ?? m.elements[0]])])].slice(0, 3), rarity = rarityOf(roll('rarity'));
   const trunk = m.parts.slice(0, Math.max(2, Math.ceil(m.parts.length * 0.6))), limbs = o.parts.filter((x, i) => i > 0 && x.on <= 0).slice(0, 4), body = [...trunk, ...limbs.map((x) => ({ ...x, on: 0 }))];
-  const carried = new Set(els.flatMap((e) => POWER_OF[e])), powers = [...new Set([...m.powers, ...o.powers])].filter((x) => carried.has(x)).slice(0, 2);
-  const g: Genome = { v: 1, kind: 'life', elements: els, form: m.kind === 'life' ? m.form : pick(roll('form'), FORMS), skin: roll('skin') < 0.6 ? m.skin : o.skin, motion: roll('motion') < 0.5 ? m.motion : o.motion, aura: o.aura !== 'none' ? o.aura : m.aura, stature: clamp(Math.round((m.stature + o.stature) / 2), 1, 3), parts: fit(body), palette: [m.palette[0], o.palette[0], native ? ELEMENT[native].bright : o.palette[2]], powers: powers.length ? powers : [POWER_OF[els[0]][0]], strength: 1 + rank(rarity) * 0.25, traits: [...new Set([...m.traits.slice(0, 2), ...o.traits.slice(0, 2)])], mutations: [], seed, generation: Math.max(a.generation, b.generation) + 1, stage: 1 };
+  const carried = new Set(els.flatMap((e) => POWER_OF[e])), powers = [...new Set([...hoped, ...m.powers, ...o.powers])].filter((x) => carried.has(x)).slice(0, 2);
+  const g: Genome = { v: 1, kind: 'life', elements: els, form: m.kind === 'life' ? m.form : pick(roll('form'), FORMS), skin: said.skins[0] ?? (roll('skin') < 0.6 ? m.skin : o.skin), motion: said.motions[0] ?? (roll('motion') < 0.5 ? m.motion : o.motion), aura: said.auras[0] ?? (o.aura !== 'none' ? o.aura : m.aura), stature: clamp(Math.round((m.stature + o.stature) / 2), 1, 3), parts: fit(body), palette: [m.palette[0], o.palette[0], native ? ELEMENT[native].bright : o.palette[2]], powers: powers.length ? powers : [POWER_OF[els[0]][0]], strength: 1 + rank(rarity) * 0.25, traits: [...new Set([...said.traits.slice(0, 2), ...m.traits.slice(0, 2), ...o.traits.slice(0, 2)])].slice(0, 6), mutations: [], seed, generation: Math.max(a.generation, b.generation) + 1, stage: 1 };
   for (const [n, x] of mutationsFor(rarity === 'common' ? 'uncommon' : rarity, false, [], roll).entries()) mutate(g, x, seed + n);
   return { genome: g, rarity, notes: [] };
 }

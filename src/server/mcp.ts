@@ -55,7 +55,8 @@ export function mcpHandler(s: Service, o: { auth: (r: Request) => McpAuth | unde
       const hint = String((r.params as any)._meta?.['openai/locale'] ?? ''), locale: Locale = hint ? (hint.toLowerCase().startsWith('zh') ? 'zh' : 'en') : auth.locale ?? 'en', e = await executeTool(s, name, input, { actor: auth.actor, locale, ip: auth.ip, origin: 'mcp' });
       const oauthOnly = spec.securitySchemes.every((x) => x.type === 'oauth2'), challenge = e.status === 'error' && !auth.actor.accountId && e.error.code === 'AUTH_REQUIRED' && oauthOnly, scope = spec.securitySchemes.flatMap((x) => (x.type === 'oauth2' ? x.scopes : [])).join(' ');
       return {
-        content: [{ type: 'text' as const, text: summary(name, e) }, { type: 'text' as const, text: JSON.stringify(e) }], structuredContent: e as unknown as Record<string, unknown>, ...(e.status === 'error' ? { isError: true } : {}),
+        // The view shows the rest, so the conversation is not charged for the planet twice.
+        content: [{ type: 'text' as const, text: summary(name, e) }, ...(name === 'open_world' && e.status === 'ok' ? [] : [{ type: 'text' as const, text: JSON.stringify(e) }])], structuredContent: e as unknown as Record<string, unknown>, ...(e.status === 'error' ? { isError: true } : {}),
         ...(challenge ? { _meta: { 'mcp/www_authenticate': [`Bearer resource_metadata="${metadata}", error="invalid_token", error_description="Sign in to continue", scope="${scope}"`] } } : {}),
       };
     });

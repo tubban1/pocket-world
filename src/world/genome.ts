@@ -34,6 +34,7 @@ export const OBJECT_FORMS = ['beacon', 'arch', 'bell', 'well', 'nest', 'obelisk'
 export type ObjectForm = (typeof OBJECT_FORMS)[number];
 export const SKINS = ['jelly', 'glass', 'bark', 'stone', 'velvet', 'metal', 'plume', 'ember', 'cloud', 'scale'] as const;
 export type Skin = (typeof SKINS)[number];
+export const SKIN_NAME: Record<Skin, Text> = { jelly: { zh: '果冻', en: 'jelly' }, glass: { zh: '玻璃', en: 'glass' }, bark: { zh: '树皮', en: 'bark' }, stone: { zh: '石头', en: 'stone' }, velvet: { zh: '丝绒', en: 'velvet' }, metal: { zh: '金属', en: 'metal' }, plume: { zh: '羽毛', en: 'plumes' }, ember: { zh: '余烬', en: 'embers' }, cloud: { zh: '云', en: 'cloud' }, scale: { zh: '鳞片', en: 'scales' } };
 export const MOTIONS = ['drift', 'pulse', 'flutter', 'sway', 'orbit', 'stride', 'coil', 'still'] as const;
 export type Motion = (typeof MOTIONS)[number];
 export const AURAS = ['none', 'sparks', 'petals', 'bubbles', 'ash', 'snow', 'motes', 'rings'] as const;

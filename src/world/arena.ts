@@ -20,7 +20,7 @@ export function challengeOf(seed: string): { biome: Biome; objective: Objective;
     return { biome, objective: { is: kind, axis, value, from }, title: { zh: `让${AXIS[axis].name.zh}${up ? '升到' : '降到'} ${value}`, en: `${up ? 'Raise' : 'Lower'} ${AXIS[axis].name.en} to ${value}` }, ask: { zh: `同一颗星球，同样 ${n} 次行动。现在的${AXIS[axis].name.zh}是 ${from}。`, en: `The same planet and the same ${n} moves for everyone. ${AXIS[axis].name.en} starts at ${from}.` } };
   }
   if (kind === 'thriving') return { biome, objective: { is: 'thriving', count: 3 }, title: { zh: '让三个生命同时安好', en: 'Three lives, all thriving' }, ask: { zh: `同一颗星球，同样 ${n} 次行动。留意它们各自喜欢的天气。`, en: `The same planet and the same ${n} moves for everyone. Mind what weather each one likes.` } };
-  if (kind === 'forms') return { biome, objective: { is: 'forms', count: 4 }, title: { zh: '四种不同的身形', en: 'Four different bodies' }, ask: { zh: `同一颗星球，同样 ${n} 次行动。让四种完全不同的身形同时活着。`, en: `The same planet and the same ${n} moves for everyone. Have four entirely different bodies alive at once.` } };
+  if (kind === 'forms') return { biome, objective: { is: 'forms', count: 4 }, title: { zh: '四种身形，都安好', en: 'Four different bodies, all at ease' }, ask: { zh: `同一颗星球，同样 ${n} 次行动。让四种不同身形的生命同时活着，而且都受得了这里的天气。`, en: `The same planet and the same ${n} moves for everyone. Have four living creatures with different bodies at once, each of them at ease in the weather.` } };
   return { biome, objective: { is: 'balance', within: 10 }, title: { zh: '让整颗星球平静下来', en: 'Bring the whole planet to rest' }, ask: { zh: `同一颗星球，同样 ${n} 次行动。五种天气都靠近 50。`, en: `The same planet and the same ${n} moves for everyone. Bring all five weathers close to 50.` } };
 }
 export const openArena = (id: string, seed: string): Planet => genesis({ id, seed, now: 0, kind: 'arena', biome: challengeOf(seed).biome, units: RULES.arenaUnits, moves: RULES.arenaActions });
@@ -30,7 +30,7 @@ export const arenaNow = (p: Planet) => (RULES.arenaActions - (p.moves ?? 0)) * A
 export function progress(p: Planet, o: Objective): number {
   const xs = awake(p), part = (n: number) => Math.max(0, Math.min(1, n));
   if (o.is === 'thriving') return part(xs.filter((b) => b.kind === 'life').reduce((n, b) => n + part(b.comfort / 70), 0) / o.count);
-  if (o.is === 'forms') return part(new Set(xs.map((b) => b.genome.form)).size / o.count);
+  if (o.is === 'forms') { const best = new Map<string, number>(); for (const b of xs) if (b.kind === 'life') best.set(b.genome.form, Math.max(best.get(b.genome.form) ?? 0, part(b.comfort / 60))); return part([...best.values()].sort((a, b) => b - a).slice(0, o.count).reduce((n, v) => n + v, 0) / o.count); }
   if (o.is === 'balance') return part(AXES.reduce((n, a) => n + part((50 - Math.abs(p.climate[a] - 50)) / (50 - o.within)), 0) / AXES.length);
   return part(o.is === 'raise' ? (p.climate[o.axis] - o.from) / (o.value - o.from) : (o.from - p.climate[o.axis]) / (o.from - o.value));
 }

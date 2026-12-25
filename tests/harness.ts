@@ -16,7 +16,7 @@ export interface Player { secret: string; id: string; actor: () => Promise<Actor
 /** A private schema and a clock the test controls. Every call goes through the same door as MCP and Web, with output contracts enforced. */
 export async function cosmos(opts: { pool?: number } = {}) {
   const url = inject('databaseUrl'), schema = `t_${randomUUID().replaceAll('-', '').slice(0, 16)}`; await migrate(url, schema);
-  const db = openDb(url, schema, opts.pool ?? 12), clock = { at: Date.parse('2026-12-25T04:00:00Z') }, errors: any[] = [];
+  const /* a busy laptop starts only a handful of PostgreSQL backends a second */ db = openDb(url, schema, opts.pool ?? 12, 50_000), clock = { at: Date.parse('2026-12-25T04:00:00Z') }, errors: any[] = [];
   const app: App = { db, vault: new Vault('test-secret-test-secret-test-secret-test'), baseUrl: 'https://pocket.world2.co', now: () => clock.at, log: (e) => { if (e.level === 'error') errors.push(e); } };
   const service: Service = { app, contracts: new Contracts(app.baseUrl), provider: null, checkOutput: true };
   const as = (secret: string, id = '', origin: Origin = 'web'): Player => {

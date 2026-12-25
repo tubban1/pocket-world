@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
-import { arenaNow, challengeOf, openArena, score } from '../../src/world/arena.ts';
+import { arenaNow, challengeOf, openArena, progress, score } from '../../src/world/arena.ts';
 import { ELEMENTS } from '../../src/world/elements.ts';
 import { Turn, compatible, create, discover, evolve, hatch, settle, tick, judge, propose, cross } from '../../src/world/engine.ts';
-import { AURAS, MAX_PIECES, MOTIONS, POWERS, SHAPES, SKINS, pieces } from '../../src/world/genome.ts';
-import { cutOf, idea, listen } from '../../src/world/dream.ts';
+import { AURAS, MAX_PIECES, MOTIONS, POWER, POWERS, SHAPES, SKINS, pieces } from '../../src/world/genome.ts';
+import { cutOf, idea, listen, powersIn } from '../../src/world/dream.ts';
 import { build } from '../../src/render/body.ts';
 import { rolls } from '../../src/world/random.ts';
 import { Refusal } from '../../src/world/refuse.ts';
@@ -147,5 +147,28 @@ describe('arena', () => {
     const totals: number[] = [];
     for (let i = 0; i < 30; i++) { const seed = `arena-${i}`, { objective } = challengeOf(seed), run = (s: number) => { const p = openArena(ID, seed); play(p, s); return score(p, objective); }; expect(run(0)).toEqual(run(0)); const s = run(0); expect(s.total).toBeLessThanOrEqual(100); totals.push(s.total, run(1).total); expect(run(2).objective + run(2).diversity).toBeLessThanOrEqual(s.total + 60); }
     expect(new Set(totals).size).toBeGreaterThan(20); console.log(JSON.stringify({ min: Math.min(...totals), max: Math.max(...totals), avg: totals.reduce((a, b) => a + b, 0) / totals.length }));
+  });
+});
+
+describe('what players learned the hard way', () => {
+  const unit = (id: string, element: any) => ({ id, element, from: 't', at: 0 });
+  test('a power asked for by its published name is heard, in both languages', () => {
+    for (const p of POWERS) for (const l of ['zh', 'en'] as const) expect(powersIn(POWER[p].name[l]), `${p} ${l}`).toContain(p);
+  });
+  test('searching turns up less of what you already hold', () => {
+    const share = (held: number) => { let n = 0; for (let i = 0; i < 1500; i++) { const p = fresh(`flood-${i}`); p.units = Array.from({ length: held }, (_, k) => unit(`h${k}`, p.regions[0].leans[0])); if (discover(new Turn(p, T0), p.regions[0].id).found[0].element === p.regions[0].leans[0]) n++; } return n / 1500; };
+    const [none, some, many] = [share(0), share(2), share(5)]; expect(none).toBeGreaterThan(0.42); expect(none).toBeLessThan(0.5); expect(some).toBeLessThan(none - 0.12); expect(many).toBeLessThan(some);
+  });
+  test('a fourth power replaces the oldest, and the receipt says so; so does a new skin', () => {
+    const p = fresh('forget'); p.units = [unit('a', 'moon'), unit('b', 'wind')]; const b = create(new Turn(p, T0), 'life', { resource_ids: ['a', 'b'], concept: 'a paper bird', traits: [], design: { skin: 'plume' } }).being; b.genome.powers = ['dream', 'mend', 'cool']; p.units = [unit('c', 'wind')]; b.genome.skin = 'plume';
+    const r = evolve(new Turn(p, T0 + 60_000), { entity_id: b.id, resource_id: 'c', desired_trait: 'it wanders, a body of glass' }); expect(r.power).toBe('wander'); expect(r.lost).toBe('dream'); expect(b.genome.powers).toEqual(['mend', 'cool', 'wander']); const told = r.notes.map((n) => n.en).join(' '); expect(told).toContain('let go of “Dreams”'); expect(told).toContain('from plumes to glass');
+  });
+  test('the words of a collision colour the child, but never give it a power its essences cannot carry', () => {
+    const make = (seed: string, els: any[], concept: string) => { const p = fresh(seed); p.units = els.map((e, i) => unit(`u${i}`, e)); return create(new Turn(p, T0), 'life', { resource_ids: ['u0', 'u1'], concept, traits: [] }).being.genome; }, a = make('w1', ['tide', 'moon'], 'a whale'), b = make('w2', ['wind', 'moon'], 'a moth');
+    for (let i = 0; i < 20; i++) { const c = cross(a, b, rolls('wish', i), undefined, false, 'something made of metal that conducts lightning').genome; expect(c.skin).toBe('metal'); expect(c.powers).not.toContain('conduct'); }
+  });
+  test('the bodies challenge wants living things that can bear the weather, not a row of anything', () => {
+    const p = openArena(ID, 'at-ease'), o = { is: 'forms', count: 4 } as const, g = (form: any, comfort: number, kind: any = 'life') => ({ status: 'awake', kind, comfort, genome: { form, elements: ['seed'] } }) as any;
+    p.beings = ['tree', 'whale', 'moth', 'shell'].map((f) => g(f, 80)); expect(progress(p, o)).toBe(1); p.beings = ['tree', 'whale', 'moth', 'shell'].map((f) => g(f, 30)); expect(progress(p, o)).toBe(0.5); p.beings = ['bell', 'arch', 'well', 'nest'].map((f) => g(f, 100, 'object')); expect(progress(p, o)).toBe(0); p.beings = [80, 80, 80, 80].map((c) => g('tree', c)); expect(progress(p, o)).toBe(0.25);
   });
 });

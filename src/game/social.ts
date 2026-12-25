@@ -14,7 +14,7 @@ import { acceptable, clean } from '../core/moderation.ts';
 import { limit, owns, homeOf } from './auth.ts';
 import { act, arrive, detailOf, register, type Call, type Input } from './play.ts';
 import { blankWorld, count, insertWorld, iso, linkId, lockWorlds, meet, ms, need, newId, openLink, readWorld, saveWorld, ts, turnOf, type App, type World } from './store.ts';
-import { being } from './view.ts';
+import { NOTICE, being, type Next } from './view.ts';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const homeOnly = (w: World) => { if (w.p.kind !== 'home') refuse('arena_only'); };
@@ -46,7 +46,7 @@ async function respondTrade(c: Call, i: Input) {
     w.p.units = [...w.p.units.filter((u) => !got.includes(u)), ...gave]; from.w.p.units = [...from.w.p.units.filter((u) => !gave.includes(u)), ...got];
     const e = (xs: typeof gave) => xs.map((u) => u.element); t.fact('traded', [d.id], { world: from.w.p.name, gave: e(got), got: e(gave) }); from.t.fact('traded', [d.id], { world: w.p.name, gave: e(gave), got: e(got) });
     await q("UPDATE pw.trades SET status='done', closed_at=$2 WHERE id=$1", [d.id, ts(now)]); await meet(q, w.p.id, from.w.p.id, 'trade', now); await count(c.app, q, 'traded', w.p.id, w.cohort, d.id);
-    return { delta: { kind: 'trade_closed', offer_id: d.id, accepted: true, gave: e(got), got: e(gave) } };
+    return { delta: { kind: 'trade_done', offer_id: d.id, accepted: true, gave: e(got), got: e(gave) } };
   });
 }
 
@@ -65,12 +65,12 @@ async function respondCollaboration(c: Call, i: Input) {
     if (!i.accept) { await q("UPDATE pw.encounters SET status='declined', closed_at=$2 WHERE id=$1", [d.id, ts(now)]); return { delta: { kind: 'collision_closed', request_id: d.id, accepted: false } }; }
     const from = x.other(d.from_id), a = best(from.w.p, now, d.from_life), b = best(w.p, now, i.entity_id);
     // Both skies pull at each other for a moment; both grounds keep the same child. Nothing on either side is lost.
-    const roll = rolls(c.app.vault.mac('encounter', d.id), 1), born = cross(a.genome, b.genome, roll), title: Text = coin(born.genome), was = { ...w.p.climate };
+    const roll = rolls(c.app.vault.mac('encounter', d.id), 1), born = cross(a.genome, b.genome, roll, undefined, false, d.proposal ?? ''), title: Text = coin(born.genome), was = { ...w.p.climate };
     for (const k of Object.keys(w.p.climate) as (keyof typeof w.p.climate)[]) { const m = w.p.climate[k], n = from.w.p.climate[k]; w.p.climate[k] = Math.round((m + (n - m) * 0.2) * 10) / 10; from.w.p.climate[k] = Math.round((n + (m - n) * 0.2) * 10) / 10; }
     a.rest_until = b.rest_until = now + RULES.eggRestMs; from.t.touch(a); t.touch(b);
     const c1 = twin(t, born, title, [a.id, b.id], `twin:${d.id}`, roll), c2 = twin(from.t, born, title, [a.id, b.id], `twin:${d.id}`, roll); await register(x, w, t, c1); await register(x, from.w, from.t, c2);
     await q("UPDATE pw.encounters SET status='met', to_life=$2, children=$3, ends_at=$4, closed_at=$5 WHERE id=$1", [d.id, b.id, [c1.id, c2.id], ts(now + RULES.encounterMs), ts(now)]); await meet(q, w.p.id, from.w.p.id, 'collision', now); await count(c.app, q, 'collided', w.p.id, w.cohort, d.id);
-    return { delta: { kind: 'collision_closed', request_id: d.id, accepted: true, entity: being(c1, c.locale, detailOf(c)), twin_entity_id: c2.id, ends_at: iso(now + RULES.encounterMs), climate_was: was } };
+    return { delta: { kind: 'collided', request_id: d.id, accepted: true, entity: being(c1, c.locale, detailOf(c)), twin_entity_id: c2.id, ends_at: iso(now + RULES.encounterMs), climate_was: was } };
   });
 }
 
@@ -90,10 +90,12 @@ async function openRun(q: Q, ch: any, home: World, match: string | null, now: nu
   await insertWorld(q, blankWorld(openArena(id, ch.seed), { owner_guest: home.owner_guest, owner_account: home.owner_account, house: home.house, cohort: home.cohort, open: false, seen_at: now, arena: { challenge_id: ch.id, home_id: home.p.id, match_id: match } }));
   const [r] = await q('INSERT INTO pw.scores (challenge_id, home_id, arena_id, match_id, cohort, created_at) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (challenge_id, home_id) DO UPDATE SET created_at = scores.created_at RETURNING arena_id', [ch.id, home.p.id, id, match, home.cohort, ts(now)]); return r.arena_id;
 }
+/** Moves are made on the arena, with the arena's own version and epoch, so the first thing to do is to look at it. */
+const goThere = (arena_id: string, title: string, l: Locale): Next[] => [{ tool: 'observe_world', why: l === 'zh' ? `看看挑战用的星球：${title}` : `See the planet of this challenge: ${title}`, arguments: { world_id: arena_id } }];
 const playChallenge = (c: Call, i: Input) => act(c, 'play_challenge', i, { loose: true }, async ({ q, w, now }) => {
   homeOnly(w); const ch = i.challenge_id === 'today' ? await dailyChallenge(c.app, q, now) : (await q('SELECT * FROM pw.challenges WHERE id=$1', [i.challenge_id]))[0]; if (!ch) refuse('not_found'); if (ms(ch.closes_at) <= now) refuse('arena_over');
   const [done] = await q('SELECT finished_at FROM pw.scores WHERE challenge_id=$1 AND home_id=$2', [ch.id, w.p.id]); if (done?.finished_at) refuse('played');
-  return { delta: { kind: 'arena_opened', challenge_id: ch.id, arena_id: await openRun(q, ch, w, null, now), title: ch.title[c.locale], ask: ch.ask[c.locale] } };
+  const arena_id = await openRun(q, ch, w, null, now); return { delta: { kind: 'arena_opened', challenge_id: ch.id, arena_id, title: ch.title[c.locale], ask: ch.ask[c.locale] }, next: goThere(arena_id, ch.title[c.locale], c.locale) };
 });
 const challengeAgent = (c: Call, i: Input) => { if (i.target_world_id === i.world_id) refuse('self'); return act(c, 'challenge_agent', i, { others: [i.target_world_id], loose: true }, async ({ q, w, now, other }) => {
   homeOnly(w); const to = other(i.target_world_id); visitable(to.w, await known(q, w.p.id, to.w.p.id)); await room(q, w.p.id, now); const id = newId();
@@ -103,12 +105,12 @@ const challengeAgent = (c: Call, i: Input) => { if (i.target_world_id === i.worl
 }); };
 async function respondChallenge(c: Call, i: Input) {
   const [o] = await c.app.db.q('SELECT from_id, to_id FROM pw.matches WHERE id=$1', [i.invitation_id]); if (!o) refuse('not_found'); if (o.to_id !== i.world_id) refuse('not_you');
-  return act(c, 'respond_challenge', i, { others: [o.from_id], loose: true }, async ({ q, w, now, other }) => {
+  return act(c, 'respond_challenge', i, { others: [o.from_id], loose: true }, async ({ q, w, t, now, other }) => {
     const [d] = await q('SELECT * FROM pw.matches WHERE id=$1 FOR UPDATE', [i.invitation_id]); if (d.status !== 'asked' || ms(d.expires_at) <= now) refuse('offer_gone');
     if (!i.accept) { await q("UPDATE pw.matches SET status='declined', closed_at=$2 WHERE id=$1", [d.id, ts(now)]); return { delta: { kind: 'challenge_closed', invitation_id: d.id, accepted: false } }; }
     const from = other(d.from_id), [ch] = await q('SELECT * FROM pw.challenges WHERE id=$1', [d.challenge_id]); await q("UPDATE pw.matches SET status='running', expires_at=$2 WHERE id=$1", [d.id, ts(now + RULES.inviteTtlMs)]);
-    const mine = await openRun(q, ch, w, d.id, now); await openRun(q, ch, from.w, d.id, now); await meet(q, w.p.id, from.w.p.id, 'challenge', now); await count(c.app, q, 'dueled', w.p.id, w.cohort, d.id); await settleMatches(q, ch.id, [w.p.id, from.w.p.id], now, other);
-    return { delta: { kind: 'challenge_closed', invitation_id: d.id, accepted: true, challenge_id: ch.id, arena_id: mine, title: ch.title[c.locale], ask: ch.ask[c.locale] } };
+    const mine = await openRun(q, ch, w, d.id, now); await openRun(q, ch, from.w, d.id, now); await meet(q, w.p.id, from.w.p.id, 'challenge', now); await count(c.app, q, 'dueled', w.p.id, w.cohort, d.id); for (const [here, there] of [[t, from.w], [from.t, w]] as const) here.fact('duel_on', [d.id], { world: there.p.name, title: ch.title }); await settleMatches(q, ch.id, [w.p.id, from.w.p.id], now, other);
+    return { delta: { kind: 'duel_on', invitation_id: d.id, accepted: true, challenge_id: ch.id, arena_id: mine, title: ch.title[c.locale], ask: ch.ask[c.locale] }, next: goThere(mine, ch.title[c.locale], c.locale) };
   });
 }
 /** Close every running match on this challenge whose two sides are both done. The caller holds both home locks. */
@@ -116,8 +118,8 @@ async function settleMatches(q: Q, challenge: string, homes: string[], now: numb
   const rows = await q("SELECT m.*, a.score AS sa, b.score AS sb FROM pw.matches m LEFT JOIN pw.scores a ON a.challenge_id=m.challenge_id AND a.home_id=m.from_id LEFT JOIN pw.scores b ON b.challenge_id=m.challenge_id AND b.home_id=m.to_id WHERE m.challenge_id=$1 AND m.status='running' AND m.from_id = ANY($2::uuid[]) AND m.to_id = ANY($2::uuid[]) FOR UPDATE OF m", [challenge, homes]);
   for (const m of rows) {
     if (!m.sa || !m.sb) continue; const [x, y] = [m.sa.total, m.sb.total], a = other(m.from_id), b = other(m.to_id), word = (p: number, o: number) => (p > o ? 'match_won' : p < o ? 'match_lost' : 'match_drawn');
-    a.t.fact(word(x, y), [m.id], { world: b.w.p.name, mine: x, theirs: y }); b.t.fact(word(y, x), [m.id], { world: a.w.p.name, mine: y, theirs: x });
-    if (x !== y) { const win = x > y ? a : b; gain(win.t, BIOME[win.w.p.biome].native, 'match', `match:${m.id}`); }
+    const win = x > y ? a : x < y ? b : null, prize = win && gain(win.t, BIOME[win.w.p.biome].native, 'match', `match:${m.id}`)?.element;
+    a.t.fact(word(x, y), [m.id], { world: b.w.p.name, mine: x, theirs: y, ...(win === a && prize ? { got: prize } : {}) }); b.t.fact(word(y, x), [m.id], { world: a.w.p.name, mine: y, theirs: x, ...(win === b && prize ? { got: prize } : {}) });
     await q("UPDATE pw.matches SET status='done', result=$2, closed_at=$3 WHERE id=$1", [m.id, { from: x, to: y }, ts(now)]);
   }
 }
@@ -161,7 +163,7 @@ const placesOf = (rs: Planet['regions'], l: Locale) => rs.map((x) => ({ region_i
 export async function previewGift(c: Call, gift: string) {
   const id = openLink(c.app, 'egg', gift) ?? refuse('not_found'), [e] = await c.app.db.q('SELECT e.*, p.name, p.biome, p.look AS planet_look, p.regions, p.house, p.deleted_at, l.title, l.genome FROM pw.eggs e JOIN pw.planets p ON p.id=e.planet_id JOIN pw.lives l ON l.id=e.parent_id WHERE e.id=$1', [id]); if (!e) refuse('not_found');
   const l = c.locale, now = c.app.now(), status = e.status === 'open' && (ms(e.expires_at) <= now || e.deleted_at) ? 'expired' : e.status, home = await homeOf(c.app.db.q, c.actor);
-  return { gift_id: gift, status, look: e.look, from: { name: e.name[l], biome: e.biome, biome_name: BIOME[e.biome as Planet['biome']].name[l], look: e.planet_look, regions: placesOf(e.regions, l) }, parent: { name: e.title[l] ?? '', form: e.genome.form, elements: (e.genome.elements as Element[]).map((x) => ELEMENT[x].name[l]), generation: e.genome.generation }, expires_at: iso(e.expires_at), mine: home === e.planet_id };
+  return { gift_id: gift, status, look: e.look, from: { name: e.name[l], biome: e.biome, biome_name: BIOME[e.biome as Planet['biome']].name[l], look: e.planet_look, regions: placesOf(e.regions, l) }, parent: { name: e.title[l] ?? '', form: e.genome.form, elements: (e.genome.elements as Element[]).map((x) => ELEMENT[x].name[l]), generation: e.genome.generation }, expires_at: iso(e.expires_at), mine: home === e.planet_id, notice: NOTICE(l) };
 }
 export async function claimEgg(c: Call, i: Input) {
   const { app } = c, id = openLink(app, 'egg', i.gift_id) ?? refuse('not_found'), [e0] = await app.db.q('SELECT planet_id, status, expires_at FROM pw.eggs WHERE id=$1', [id]); if (!e0) refuse('not_found');
@@ -172,7 +174,7 @@ export async function claimEgg(c: Call, i: Input) {
     const { q, w, t, now } = x, [e] = await q('SELECT * FROM pw.eggs WHERE id=$1 FOR UPDATE', [id]);
     if (e.status === 'hatched') refuse('egg_raced'); if (e.status !== 'open' || ms(e.expires_at) <= now) refuse('egg_gone');
     const from = x.other(e.planet_id), parent = beingOf(from.w.p, e.parent_id), b = hatch(t, parent, { id: e.id, seed: e.seed }), reg = await register(x, w, t, b);
-    from.t.fact('egg_hatched_away', [parent.id], { title: b.title, world: w.p.name, world_id: w.p.id }); gain(from.t, BIOME[w.p.biome].native, 'egg', `thanks:${e.id}`);
+    const got = gain(from.t, BIOME[w.p.biome].native, 'egg', `thanks:${e.id}`)?.element; from.t.fact('egg_hatched_away', [parent.id], { title: b.title, world: w.p.name, world_id: w.p.id, ...(got ? { got } : {}) });
     return { after: async () => { await q("UPDATE pw.eggs SET status='hatched', claimed_by=$2, child_id=$3, claimed_at=$4 WHERE id=$1", [e.id, w.p.id, b.id, ts(now)]); await meet(q, w.p.id, from.w.p.id, 'egg', now); await count(app, q, home.created ? 'egg_claimed_new' : 'egg_claimed', w.p.id, w.cohort, e.id); }, delta: { kind: 'hatched', entity: being(b, c.locale, detailOf(c)), from: { world_id: from.w.p.id, name: from.w.p.name[c.locale] }, parent: { entity_id: parent.id, name: parent.title[c.locale] }, registry: reg, new_world: home.created } };
   });
   return home.world_key ? { ...out, world_key: home.world_key } : out;
@@ -187,7 +189,7 @@ const shareDiscovery = (c: Call, i: Input) => act(c, 'share_discovery', i, { loo
 export async function viewDiscovery(c: Call, share: string) {
   const id = openLink(c.app, 'share', share) ?? refuse('not_found'), [r] = await c.app.db.q('SELECT s.*, p.name, p.biome, p.look, p.regions, p.deleted_at, to_jsonb(l) AS life, d.life_id AS first_life, d.seen FROM pw.shares s JOIN pw.planets p ON p.id=s.planet_id JOIN pw.lives l ON l.id=s.life_id LEFT JOIN pw.discoveries d ON d.trait_key=l.trait_key WHERE s.id=$1', [id]); if (!r) refuse('not_found'); if (r.revoked_at || r.deleted_at || ms(r.expires_at) <= c.app.now()) refuse('offer_gone');
   const l = c.locale, b = r.life, v = being({ ...b, key: b.trait_key, fruit_at: null, rest_until: 0, born_at: Date.parse(b.born_at) }, l, 'full'); // no owner, no goal, no history: only the creature and where it lives
-  return { share_id: share, entity: { ...v, parents: [], can_lay_at: null, ripens_at: null }, planet: { name: r.name[l], biome: r.biome, biome_name: BIOME[r.biome as Planet['biome']].name[l], look: r.look, regions: placesOf(r.regions, l) }, first_of_kind: r.first_life === b.id, seen: Number(r.seen ?? 1), visibility: r.visibility };
+  return { share_id: share, entity: { ...v, parents: [], can_lay_at: null, ripens_at: null }, planet: { name: r.name[l], biome: r.biome, biome_name: BIOME[r.biome as Planet['biome']].name[l], look: r.look, regions: placesOf(r.regions, l) }, first_of_kind: r.first_life === b.id, seen: Number(r.seen ?? 1), visibility: r.visibility, notice: NOTICE(l) };
 }
 const revokeLink = async (c: Call, i: Input) => act(c, 'revoke_link', i, { loose: true, takeover: true }, async ({ q, w, now }) => {
   const kind = i.kind as 'egg' | 'share', id = openLink(c.app, kind, i.link_id) ?? refuse('not_found');
@@ -207,13 +209,13 @@ export async function inbox(c: Call, id: string) {
   const l = c.locale, now = ts(c.app.now()), q = c.app.db.q, [trades, matches, meets, eggs] = await Promise.all([
     q(`SELECT t.*, a.name AS an, b.name AS bn, (SELECT jsonb_agg(u.element) FROM pw.essences u WHERE u.id = ANY(t.offered)) AS oe, (SELECT jsonb_agg(u.element) FROM pw.essences u WHERE u.id = ANY(t.requested)) AS re FROM pw.trades t JOIN pw.planets a ON a.id=t.from_id JOIN pw.planets b ON b.id=t.to_id WHERE (t.from_id=$1 OR t.to_id=$1) AND t.status='open' AND t.expires_at > $2 ORDER BY t.created_at DESC LIMIT 10`, [id, now]),
     q(`SELECT m.*, a.name AS an, b.name AS bn, c.title, c.ask, s.arena_id, s.finished_at, s.score FROM pw.matches m JOIN pw.planets a ON a.id=m.from_id JOIN pw.planets b ON b.id=m.to_id JOIN pw.challenges c ON c.id=m.challenge_id LEFT JOIN pw.scores s ON s.challenge_id=m.challenge_id AND s.home_id=$1 WHERE (m.from_id=$1 OR m.to_id=$1) AND (m.status IN ('asked','running') OR m.closed_at > $2::timestamptz - interval '1 day') AND m.status <> 'declined' AND (m.status='done' OR m.expires_at > $2) ORDER BY m.created_at DESC LIMIT 10`, [id, now]),
-    q(`SELECT e.*, a.name AS an, b.name AS bn, a.biome AS ab, b.biome AS bb, a.look AS al, b.look AS bl, l.title AS lt FROM pw.encounters e JOIN pw.planets a ON a.id=e.from_id JOIN pw.planets b ON b.id=e.to_id JOIN pw.lives l ON l.id=e.from_life WHERE (e.from_id=$1 OR e.to_id=$1) AND ((e.status='asked' AND e.expires_at > $2) OR (e.status='met' AND e.ends_at > $2)) ORDER BY e.created_at DESC LIMIT 10`, [id, now]),
+    q(`SELECT e.*, a.name AS an, b.name AS bn, a.biome AS ab, b.biome AS bb, a.look AS al, b.look AS bl, l.title AS lt, k.title AS kt FROM pw.encounters e JOIN pw.planets a ON a.id=e.from_id JOIN pw.planets b ON b.id=e.to_id JOIN pw.lives l ON l.id=e.from_life LEFT JOIN pw.lives k ON k.id=e.to_life WHERE (e.from_id=$1 OR e.to_id=$1) AND ((e.status='asked' AND e.expires_at > $2) OR (e.status='met' AND e.ends_at > $2)) ORDER BY e.created_at DESC LIMIT 10`, [id, now]),
     q(`SELECT e.id, e.status, e.look, e.expires_at, e.claimed_at, l.title, k.title AS child, p.name AS claimed_name FROM pw.eggs e JOIN pw.lives l ON l.id=e.parent_id LEFT JOIN pw.lives k ON k.id=e.child_id LEFT JOIN pw.planets p ON p.id=e.claimed_by WHERE e.planet_id=$1 AND e.status <> 'revoked' AND (e.expires_at > $2 OR e.status='hatched') ORDER BY e.created_at DESC LIMIT 10`, [id, now])]);
   const side = (r: any) => ({ mine: r.from_id === id, with: { world_id: r.from_id === id ? r.to_id : r.from_id, name: (r.from_id === id ? r.bn : r.an)[l] } });
   return {
     trades: trades.map((r) => ({ offer_id: r.id, ...side(r), offered: r.oe ?? [], requested: r.re ?? [], expires_at: iso(r.expires_at) })),
     challenges: matches.map((r) => ({ invitation_id: r.id, ...side(r), status: r.status, challenge_id: r.challenge_id, title: r.title[l], ask: r.ask[l], arena_id: r.arena_id ?? null, my_score: r.score?.total ?? null, result: r.result ? { mine: r.from_id === id ? r.result.from : r.result.to, theirs: r.from_id === id ? r.result.to : r.result.from } : null, expires_at: iso(r.expires_at) })),
-    collisions: meets.map((r) => ({ request_id: r.id, ...side(r), status: r.status, proposal: r.proposal, their_life: r.lt[l], planet: r.from_id === id ? { biome: r.bb, look: r.bl } : { biome: r.ab, look: r.al }, ends_at: r.ends_at ? iso(r.ends_at) : null, expires_at: iso(r.expires_at) })),
+    collisions: meets.map((r) => ({ request_id: r.id, ...side(r), status: r.status, proposal: r.proposal, my_life: (r.from_id === id ? r.lt : r.kt)?.[l] ?? null, their_life: (r.from_id === id ? r.kt : r.lt)?.[l] ?? null, planet: r.from_id === id ? { biome: r.bb, look: r.bl } : { biome: r.ab, look: r.al }, ends_at: r.ends_at ? iso(r.ends_at) : null, expires_at: iso(r.expires_at) })),
     eggs: eggs.map((r) => { const g = linkId(c.app, 'egg', r.id); return { gift_id: g, url: `${c.app.baseUrl}/e/${g}`, status: r.status, look: r.look, parent: r.title[l], child: r.child?.[l] ?? null, hatched_on: r.claimed_name?.[l] ?? null, expires_at: iso(r.expires_at) }; }),
   };
 }

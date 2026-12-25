@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import type { Locale } from '../world/elements.ts';
 
 const zh = {
-  brand: 'Pocket World', brand2: '口袋星球', loading: '正在升起一颗星球', offline: '连不上星球。检查一下网络，再试一次。', retry: '再试一次', close: '关上', back: '返回', no_gl: '这台设备画不了实时画面，下面是一张真实的静态画像。',
+  brand: 'Pocket World', brand2: '口袋星球', loading: '正在升起一颗星球', offline: '连不上星球。检查一下网络，再试一次。', retry: '再试一次', close: '关上', back: '返回', no_gl: '这台设备画不了实时画面，你看到的是它此刻的静态画像。', offline_title: '连不上星球', offline_more: '它还在那里。检查一下网络，再试一次。',
   land_1: '说出一个生命', land_2: '看它活过来', land_sub: '每一颗星球都会自己活下去。规则只有四条，结局没有写过。', wish: '你想看见怎样的生命？', wake: '让它活过来', waking: '它正在成形', no_signup: '不用注册，不用读说明。', watching: '你正在看的是{name}，它一直有人照看。',
   agent_line: '或者让你的 Agent 来玩', copy: '复制', copied: '已复制', copy_fail: '复制不了，请手动选中', another: '换一个念头',
   pocket: '口袋里的原质', empty: '口袋空了。点一片土地去找。', pick_more: '再选一份', t_pure: '同源：温顺而强壮', t_harmony: '相和：安稳好养', t_mix: '相杂：说不准会怎样', t_clash: '相克：更狂野，也更挑剔', life: '生命', object: '物件', clear: '放回去', cost: '{n} 点能量',
@@ -24,7 +24,7 @@ const zh = {
   time_m: '{n} 分钟', time_h: '{n} 小时', time_s: '{n} 秒', time_d: '{n} 天', since: '你不在的时候', full: '铺满屏幕', by_agent: '你的 Agent 刚刚', drag: '拖动旋转 · 点一片土地或一个生命', gone_note: '它去了天上，等有位置就回来。', land_list: '土地', find: '找找看',
 };
 const en: Record<keyof typeof zh, string> = {
-  brand: 'Pocket World', brand2: '', loading: 'Raising a planet', offline: 'Cannot reach the planet. Check your connection and try again.', retry: 'Try again', close: 'Close', back: 'Back', no_gl: 'This device cannot draw the live view, so this is a real still picture of it.',
+  brand: 'Pocket World', brand2: '', loading: 'Raising a planet', offline: 'Cannot reach the planet. Check your connection and try again.', retry: 'Try again', close: 'Close', back: 'Back', no_gl: 'This device cannot draw the live view, so this is a still picture of it as it is now.', offline_title: 'Cannot reach the planet', offline_more: 'It is still there. Check your connection and try again.',
   land_1: 'Describe a creature.', land_2: 'Watch it wake.', land_sub: 'Every planet lives on by itself. There are four rules, and nobody has written an ending.', wish: 'What should be alive?', wake: 'Bring it to life', waking: 'Taking shape', no_signup: 'No sign-up, nothing to read first.', watching: 'You are watching {name}, which is always looked after.',
   agent_line: 'Or let your agent play', copy: 'Copy', copied: 'Copied', copy_fail: 'Could not copy. Please select it by hand', another: 'Another idea',
   pocket: 'Essences in your pocket', empty: 'Your pocket is empty. Tap a stretch of land to search it.', pick_more: 'Pick one more', t_pure: 'Same source: calm and strong', t_harmony: 'In harmony: easy to keep happy', t_mix: 'Mixed: hard to predict', t_clash: 'Clashing: wilder, and harder to please', life: 'Life', object: 'Object', clear: 'Put back', cost: '{n} energy',

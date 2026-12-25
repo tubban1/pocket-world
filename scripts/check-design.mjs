@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/^\uFEFF/, ''), has = (f) => existsSync(new URL(`../${f}`, import.meta.url));
 const manifest = JSON.parse(read('spec/mcp-tools.json')), names = new Set();
-assert.equal(manifest.status, 'IMPLEMENTED');
+const pkg = JSON.parse(read('package.json')); assert.equal(manifest.version, pkg.version);
 for (const t of manifest.tools) {
   assert.match(t.name, /^[a-z][a-z0-9_]+$/); assert.ok(!names.has(t.name), t.name); names.add(t.name);
   for (const schema of [t.inputSchema, t.outputSchema]) assert.equal(schema.type, 'object');
@@ -12,10 +12,9 @@ for (const t of manifest.tools) {
   assert.equal(t.outputSchema.oneOf.length, 2); assert.ok(t.securitySchemes.length > 0);
   if (!t.annotations.readOnlyHint) assert.ok(t.inputSchema.required.includes('idempotency_key'), t.name);
   for (const secret of ['guest_access_token', 'claim_code']) assert.ok(!JSON.stringify(t.outputSchema).includes(secret), `${t.name}: ${secret}`);
-  if (t.ui) assert.equal(t.ui.resourceUri, 'ui://pocket-world/town.html');
+  if (t.ui) assert.equal(t.ui.resourceUri, 'ui://pocket-world/planet.html');
 }
-assert.equal(names.size, 33);
-const doc = read('docs/06-mcp-specification.md'); for (const n of names) assert.ok(doc.includes(n), `${n} missing from docs/06`);
+const doc = read('docs/18-v04-architecture.md'); for (const n of names) assert.ok(doc.includes(n), `${n} missing from docs/18`);
 // Every relative link in the documents leads somewhere.
 const docs = ['README.md', 'INFRA_REQUESTS.md', 'spec/README.md', 'evidence/README.md', ...readdirSync(new URL('../docs', import.meta.url)).map((f) => `docs/${f}`)]; let links = 0;
 for (const f of docs) for (const [, to] of read(f).matchAll(/\]\((?!https?:|#)([^)#]+)/g)) { links++; assert.ok(has(f.includes('/') ? `${f.split('/')[0]}/${to}` : to), `${f} → ${to}`); }

@@ -1,7 +1,7 @@
 import type { Q } from '../core/db.ts';
 import { acceptable, clean } from '../core/moderation.ts';
 import { canonical, sha256, token } from '../core/secrets.ts';
-import { score, type Objective } from '../world/arena.ts';
+import { challengeOf, score, type Objective } from '../world/arena.ts';
 import type { Element, Locale } from '../world/elements.ts';
 import { create, discover, evolve, judge, propose, type Turn } from '../world/engine.ts';
 import { Refusal, refuse } from '../world/refuse.ts';
@@ -9,14 +9,14 @@ import { RULES } from '../world/rules.ts';
 import { genesis, type Being, type Mode } from '../world/state.ts';
 import { allow, guestHash, homeOf, limit, newWorldKey, owns, scopeOf, type Actor } from './auth.ts';
 import { blankWorld, count, insertWorld, lockWorlds, need, newId, readWorld, saveWorld, schedule, ts, turnOf, unschedule, type App, type World } from './store.ts';
-import { being, nextActions, planet, sky, RULEBOOK, type Detail } from './view.ts';
+import { being, factText, nextActions, planet, sky, standing, RULEBOOK, type Detail, type Next } from './view.ts';
 
 export type Origin = 'web' | 'mcp' | 'app' | 'host';
 export interface Call { app: App; actor: Actor; locale: Locale; origin: Origin; ip?: string; aiReady?: boolean; /** Set only by the scheduler: the epoch it was allowed to act under. */ steward?: { epoch: number } }
 export type Input = Record<string, any>;
 export interface Ctx { q: Q; w: World; t: Turn; receipt: string; now: number; other: (id: string) => { w: World; t: Turn } }
 export const detailOf = (c: Call): Detail => (c.origin === 'web' || c.origin === 'app' ? 'full' : 'brief');
-type Out = { delta: Record<string, unknown>; draw?: number; extra?: Record<string, unknown>; /** Rows that point at lives born in this same turn. */ after?: () => Promise<void> };
+type Out = { delta: Record<string, unknown>; draw?: number; /** The action continues on another planet: what to do there, and nothing about this one's pockets. */ next?: Next[]; extra?: Record<string, unknown>; /** Rows that point at lives born in this same turn. */ after?: () => Promise<void> };
 
 /** Same key and same request give the first answer back; the same key for something else is refused. */
 async function claimKey(q: Q, scope: string, tool: string, input: Input, now: number): Promise<{ id: string; old?: any }> {
@@ -37,27 +37,27 @@ export async function act(c: Call, tool: string, i: Input, o: { others?: string[
     const now = app.now(), scope = c.steward ? `steward:${i.world_id}` : scopeOf(c.actor), key = await claimKey(q, scope, tool, i, now); if (key.old) return key.old;
     const worlds = await lockWorlds(q, [i.world_id, ...(o.others ?? [])]), w = worlds.get(i.world_id) ?? refuse('not_found');
     if (!c.steward && !owns(w, c.actor)) refuse('not_yours');
-    try {
+    let news: string[] | undefined; try {
       if ((c.steward?.epoch ?? i.control_epoch ?? w.p.epoch) !== w.p.epoch) refuse('epoch');
       if (!c.steward && !o.takeover && (w.p.mode === 'rule' || w.p.mode === 'hosted')) refuse('hosted');
-      if (!o.loose && !c.steward && i.expected_version !== w.p.version) refuse('stale', { v: w.p.version });
+      if (!o.loose && !c.steward && i.expected_version !== w.p.version) { news = (await q('SELECT kind, params FROM pw.chronicle WHERE planet_id=$1 ORDER BY seq DESC LIMIT 3', [w.p.id])).reverse().map((r) => factText(r.kind, r.params, c.locale, w.p)); refuse('stale', { v: w.p.version }); }
       const turns = new Map<string, Turn>(), other = (id: string) => { const x = worlds.get(id) ?? refuse('not_found'); if (!turns.has(id)) turns.set(id, turnOf(x, now)); return { w: x, t: turns.get(id)! }; };
       const { t } = other(w.p.id), out = await body({ q, w, t, receipt: key.id, now, other });
       const resolved = judge(t); for (const [id, x] of turns) await saveWorld(q, worlds.get(id)!, x, { receipt: key.id, command: id === w.p.id });
       await out.after?.();
-      const result = { status: 'ok' as const, receipt_id: key.id, replayed: false, world_id: w.p.id, world_version: w.p.version, control_epoch: w.p.epoch, rule_version: w.p.rule, draw: out.draw ?? null, delta: { ...out.delta, energy: w.p.moves ?? w.p.energy, resources: w.p.units.map((u) => ({ resource_id: u.id, element: u.element })), sky_resolved: resolved.map((e) => sky(w.p, e, c.locale)) }, ...out.extra, next_actions: nextActions(w, c.locale, now) };
+      const result = { status: 'ok' as const, receipt_id: key.id, replayed: false, world_id: w.p.id, world_version: w.p.version, control_epoch: w.p.epoch, rule_version: w.p.rule, draw: out.draw ?? null, delta: { ...out.delta, ...(out.next ? {} : { energy: w.p.moves ?? w.p.energy, resources: w.p.units.map((u) => ({ resource_id: u.id, element: u.element })) }), ...(w.p.kind === 'arena' ? { arena: standing(w.p, challengeOf(w.p.seed).objective) } : {}), sky_resolved: resolved.map((e) => sky(w.p, e, c.locale)) }, ...out.extra, next_actions: out.next ?? nextActions(w, c.locale, now) };
       await q('UPDATE pw.receipts SET result=$2, planet_id=$3, draw=$4, rule=$5 WHERE id=$1', [key.id, result, w.p.id, out.draw ?? null, w.p.rule]);
       return result;
-    } catch (e) { if (e instanceof Refusal) e.at = { world_version: w.p.version, control_epoch: w.p.epoch }; throw e; }
+    } catch (e) { if (e instanceof Refusal) e.at = { world_version: w.p.version, control_epoch: w.p.epoch, ...(news ? { changed: news } : {}) }; throw e; }
   });
 }
 const words = (raw: unknown, max: number): string => { const s = clean(String(raw ?? '').replace(/<[^<>]{0,80}>|[<>]/g, ' ')); return s ? acceptable(s, max) ?? refuse('words') : ''; };
 
-/** The registry credits the first body of its kind. Wording, colour and size do not count, so nobody can rename their way to a first. */
-export async function register(x: { q: Q; now: number }, w: World, t: Turn, b: Being) {
+/** The registry credits the first body of its kind. Wording, colour and size do not count, so nobody can rename their way to a first. Growing changes a body too, but only an arrival makes history. */
+export async function register(x: { q: Q; now: number }, w: World, t: Turn, b: Being, arrival = true) {
   if (w.p.kind !== 'home') return { first: false, seen: 0 };
   const [r] = await x.q('INSERT INTO pw.discoveries (trait_key, life_id, planet_id, title, first_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (trait_key) DO UPDATE SET seen = discoveries.seen + 1 RETURNING seen, (seen = 1) AS first', [b.key, b.id, w.p.id, b.title, ts(x.now)]);
-  if (r.first) t.fact('first_of_kind', [b.id], { title: b.title });
+  if (r.first && arrival) t.fact('first_of_kind', [b.id], { title: b.title });
   return { first: r.first as boolean, seen: Number(r.seen) };
 }
 /** Arena moves are kept as they were made, so anyone can replay a finished run from its seed. */
@@ -72,8 +72,8 @@ export const PLAY: Record<string, (c: Call, i: Input) => Promise<any>> = {
   create_object: (c, i) => make(c, i, 'object'),
   evolve_entity: (c, i) => act(c, 'evolve_entity', i, {}, async (x) => {
     const r = evolve(x.t, { entity_id: i.entity_id, resource_id: i.resource_id, desired_trait: words(i.desired_trait, 120), design: i.design }); await log(x, { do: 'evolve', ...i, idempotency_key: undefined, world_id: undefined, expected_version: undefined, control_epoch: undefined });
-    const known = await register(x, x.w, x.t, r.being);
-    return { draw: r.draw, delta: { kind: 'evolved', entity: being(r.being, c.locale, detailOf(c)), spent: [r.spent], rarity: r.rarity, gained: { mutations: r.mutations, power: r.power, stature: r.grew }, climate_shift: r.climate, notes: r.notes.map((n) => n[c.locale]), registry: known } };
+    const known = await register(x, x.w, x.t, r.being, false);
+    return { draw: r.draw, delta: { kind: 'evolved', entity: being(r.being, c.locale, detailOf(c)), spent: [r.spent], rarity: r.rarity, gained: { mutations: r.mutations, power: r.power, lost_power: r.lost, stature: r.grew }, climate_shift: r.climate, notes: r.notes.map((n) => n[c.locale]), registry: known } };
   }),
   propose_event: (c, i) => act(c, 'propose_event', i, {}, (x) => {
     const e = propose(x.t, { title: words(i.title, 40) || refuse('invalid', { detail: 'title' }), story: words(i.story, 300), sky: i.sky, region_id: i.region_id, wish: i.wish });

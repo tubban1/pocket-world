@@ -3,16 +3,16 @@ import { idea } from '../../world/dream.ts';
 import { ELEMENTS, type Element } from '../../world/elements.ts';
 import { locale, setLocale, span, t } from '../i18n.ts';
 import * as S from '../store.ts';
-import { Icon } from './icons.tsx';
-import { Rarity } from './Hud.tsx';
+import { Form, Icon } from './icons.tsx';
+import { Rarity, wide } from './Hud.tsx';
 
 const L = () => locale.value;
 /** The only thing asked of anyone: what should be alive? */
 export function Wish({ autofocus }: { autofocus?: boolean }) {
-  const [text, setText] = useState(''), [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6)), busy = S.busy.value === 'first', pair = (n: number): Element[] => [ELEMENTS[(seed + n * 3) % 8], ELEMENTS[(seed * 7 + n * 5 + 1) % 8]], ideas = [0, 1, 2].map((n) => idea(pair(n), seed + n * 97).text[L()]);
-  return <form class="first" onSubmit={(e) => { e.preventDefault(); void S.firstWish(text.trim() || ideas[0]); }}>
-    <div class="ask"><textarea rows={2} maxLength={300} value={text} placeholder={ideas[0]} aria-label={t('wish')} autoFocus={autofocus} onInput={(e) => setText(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); void S.firstWish(text.trim() || ideas[0]); } }} /><button class="do strong" disabled={!!S.busy.value}>{busy ? t('waking') : t('wake')}</button></div>
-    <div class="ideas">{ideas.slice(1).map((x) => <button type="button" key={x} onClick={() => setText(x)}>{x}</button>)}<button type="button" class="ghost" onClick={() => { setSeed(seed + 13); setText(''); }}><Icon n="dice" size={18} />{t('another')}</button></div></form>;
+  const [text, setText] = useState(''), [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6)), busy = S.busy.value === 'first', step = ((seed >> 3) % 4) * 2 + 1, pair = (n: number): Element[] => [n * 2, n * 2 + 1].map((k) => ELEMENTS[(seed + k * step) % 8]), ideas = [0, 1, 2].map((n) => idea(pair(n), seed + n * 97).text[L()]);
+  return <Form class="first">
+    <div class="ask"><textarea rows={2} maxLength={300} value={text} placeholder={ideas[0]} aria-label={t('wish')} autoFocus={autofocus} onInput={(e) => setText(e.currentTarget.value)} /><button type="button" data-go class="do strong" disabled={!!S.busy.value} onClick={() => void S.firstWish(text.trim() || ideas[0])}>{busy ? t('waking') : t('wake')}</button></div>
+    <div class="ideas">{ideas.slice(1).map((x) => <button type="button" key={x} onClick={() => setText(x)}>{x}</button>)}<button type="button" class="ghost" onClick={() => { setSeed(seed + 13); setText(''); }}><Icon n="dice" size={18} />{t('another')}</button></div></Form>;
 }
 const Tongue = () => <button class="tongue" onClick={() => { const l = L() === 'zh' ? 'en' : 'zh'; setLocale(l); S.door.value.locale = l; if (S.gift.value || S.shown.value) location.reload(); }}>{t('lang')}</button>;
 export function Landing() {
@@ -22,10 +22,10 @@ export function EggPage() {
   const g = S.gift.value; if (!g) return null; return <main class="page egg-page"><Tongue /><div class="page-body"><p class="kicker">{t('egg_from', { planet: g.from.name })}</p><h1 class="long"><span>{t('egg_t', { name: g.parent.name })}</span></h1><p>{t('egg_sub')}</p>{g.mine ? <><p class="soft">{t('egg_mine')}</p><button class="do strong" onClick={() => location.assign('/')}>{t('mine_home')}</button></> : <><button class="do strong big" disabled={!!S.busy.value} onClick={() => void S.hatch()}>{S.busy.value === 'hatch' ? t('hatching') : t('hatch')}</button><p class="soft">{t('no_signup')} {t('closes', { t: span(Date.parse(g.expires_at) - S.clock.value) })}</p></>}</div></main>;
 }
 export function SharePage() {
-  const s = S.shown.value; if (!s) return null; const b = s.entity, home = S.me.value?.world_id; return <main class="page share-page"><Tongue /><div class="page-body"><p class="kicker">{t('share_of', { planet: s.planet.name })}<Rarity r={b.rarity} /></p><h1 class={[...b.name].length > (L() === 'zh' ? 6 : 12) ? 'long' : ''}><span>{b.name}</span></h1><p class="story">{b.story}</p><p class="gifts">{b.powers.map((p: any) => <span key={p.id}><strong>{p.name}</strong> {p.does}</span>)}</p>{s.first_of_kind ? <p class="first">{t('first')}</p> : s.seen > 1 ? <p class="soft">{t('seen_n', { n: s.seen })}</p> : null}{home ? <button class="do strong big" onClick={() => location.assign('/')}>{t('mine_home')}</button> : <><p class="ask-line">{t('make_mine')}</p><Wish /></>}</div></main>;
+  const s = S.shown.value; if (!s) return null; const b = s.entity, home = S.me.value?.world_id; return <main class="page share-page"><Tongue /><div class="page-body"><p class="kicker">{t('share_of', { planet: s.planet.name })}<Rarity r={b.rarity} /></p><h1 class="name" style={wide(b.name)}><span>{b.name}</span></h1><p class="story">{b.story}</p><p class="gifts">{b.powers.map((p: any) => <span key={p.id}><strong>{p.name}</strong> {p.does}</span>)}</p>{s.first_of_kind ? <p class="first">{t('first')}</p> : s.seen > 1 ? <p class="soft">{t('seen_n', { n: s.seen })}</p> : null}{home ? <button class="do strong big" onClick={() => location.assign('/')}>{t('mine_home')}</button> : <><p class="ask-line">{t('make_mine')}</p><Wish /></>}</div></main>;
 }
 export function Gone() { const egg = S.gift.value || /^\/e\//.test(location.pathname), home = S.me.value?.world_id; return <main class="page landing"><Tongue /><div class="page-body"><h1 class="long"><span>{egg ? t('egg_gone') : t('open_gone')}</span></h1><p>{egg ? t('egg_gone_sub') : t('land_sub')}</p>{home ? <button class="do strong big" onClick={() => location.assign('/')}>{t('mine_home')}</button> : <Wish />}</div></main>; }
-export const Offline = () => <main class="page offline"><div class="page-body"><h1 class="long"><span>{t('offline')}</span></h1><button class="do strong big" onClick={() => location.reload()}>{t('retry')}</button></div></main>;
+export const Offline = () => <main class="page offline"><div class="page-body"><h1 class="long"><span>{t('offline_title')}</span></h1><p>{t('offline_more')}</p><button class="do strong big" onClick={() => location.reload()}>{t('retry')}</button></div></main>;
 
 /** A link worth sending, with the picture that will travel with it. */
 export function Carry() {

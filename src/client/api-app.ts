@@ -1,8 +1,9 @@
+import { signal } from '@preact/signals';
 import { App } from '@modelcontextprotocol/ext-apps/app-with-deps';
 import type { Locale } from '../world/elements.ts';
 import { Unreachable, send, unwrap, type Me, type Transport } from './api.ts';
 
-export interface Door extends Transport { app: App; canGrow: boolean; grow(): Promise<void>; tell(text: string, data: Record<string, unknown>): void; /** What the tool call that opened this frame returned. */ opened: any }
+export interface Door extends Transport { app: App; readonly canGrow: boolean; grow(): Promise<void>; tell(text: string, data: Record<string, unknown>): void; /** What the tool call that opened this frame returned. */ opened: any }
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const nobody = (origin: string): Me => ({ signed_in: false, guest: false, world_id: null, saved: false, showcase: null, mcp_url: `${origin}/mcp`, features: { login: true, ai: false } });
 
@@ -18,11 +19,11 @@ export async function appTransport(origin: string): Promise<Door> {
   const context = app.getHostContext(), lang = String(context?.locale ?? navigator.language), locale: Locale = /^zh/i.test(lang) ? 'zh' : 'en', room = context?.containerDimensions as { height?: number; maxHeight?: number } | undefined;
   for (const [k, v] of Object.entries(context?.safeAreaInsets ?? {})) document.documentElement.style.setProperty(`--safe-${k}`, `${v}px`);
   const full = () => app.getHostContext()?.displayMode === 'fullscreen', height = () => (full() ? undefined : Math.min(640, room?.height ?? room?.maxHeight ?? 640)), fit = () => { const h = height(); document.documentElement.style.height = h ? `${h}px` : '100%'; if (h) void app.sendSizeChanged({ height: h }); }; fit();
-  const grows = () => !full() && !!app.getHostContext()?.availableDisplayModes?.includes('fullscreen'); app.onhostcontextchanged = () => { t.canGrow = grows(); fit(); };
+  const grows = () => !full() && !!app.getHostContext()?.availableDisplayModes?.includes('fullscreen'), may = signal(grows()); app.onhostcontextchanged = () => { may.value = grows(); fit(); };
   const direct = (path: string, body?: unknown) => send(origin + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json', 'x-pocket-locale': t.locale, ...(secret ? { 'x-pocket-guest': secret } : {}) }, credentials: 'omit', ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const viaHost = async (name: string, input: Record<string, unknown>) => { let r; try { r = await app.callServerTool({ name, arguments: input }); } catch { throw new Unreachable(); } return unwrap(r.structuredContent); };
   const t: Door = {
-    app, kind: 'app', origin, locale, canGrow: grows(), opened: null, agentKey: null, grow: async () => { await app.requestDisplayMode({ mode: 'fullscreen' }).catch(() => {}); t.canGrow = grows(); },
+    app, kind: 'app', origin, locale, get canGrow() { return may.value; }, opened: null, agentKey: null, grow: async () => { await app.requestDisplayMode({ mode: 'fullscreen' }).catch(() => {}); may.value = grows(); },
     async tool(name, input) {
       if (host) return viaHost(name, input);
       // A frame that may not reach our server can still look around through its host, but it keeps no private identity there.

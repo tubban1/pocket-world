@@ -4,7 +4,7 @@ import { AXIS, BIOME, ELEMENT, type Biome, type Element } from '../../world/elem
 import { locale, setLocale, span, t } from '../i18n.ts';
 import { setSound, sound } from '../sound.ts';
 import * as S from '../store.ts';
-import { Drop, Glyph, Icon } from './icons.tsx';
+import { Form, Drop, Glyph, Icon } from './icons.tsx';
 import { Weather } from './Hud.tsx';
 
 const L = () => locale.value, SKIN: Record<Biome, [string, string, string]> = { ocean: ['#0a4a63', '#25c9c0', '#ff8f6b'], crystal: ['#56408c', '#e6ccff', '#9fe0ff'], volcanic: ['#2a1a24', '#7a3a3a', '#ff8a3c'], garden: ['#2f7a45', '#c8e07a', '#ff9ab0'] };
@@ -46,16 +46,16 @@ function Agent() {
 }
 function Modes() {
   const p = S.planet.value, [goal, setGoal] = useState<string>(p.goal ?? ''), busy = !!S.busy.value, list = ['manual', 'rule', 'external'] as const;
-  return <Block title={t('who_runs')}><div class="modes" role="radiogroup" aria-label={t('who_runs')}>{list.map((m) => <button key={m} role="radio" aria-checked={p.mode === m} class={p.mode === m ? 'mode on' : 'mode'} disabled={busy} onClick={() => p.mode !== m && void S.control(m, goal !== p.goal ? goal : undefined)}><strong>{t(`m_${m}`)}</strong><span>{t(`m_${m}_d`)}</span></button>)}</div><form class="goal" onSubmit={(e) => { e.preventDefault(); void S.settings({ goal }); }}><label>{t('goal')}<input value={goal} maxLength={200} placeholder={t('goal_ph')} onInput={(e) => setGoal(e.currentTarget.value)} /></label>{goal !== (p.goal ?? '') && <button class="do" disabled={busy}>{t('save')}</button>}</form></Block>;
+  return <Block title={t('who_runs')}><div class="modes" role="radiogroup" aria-label={t('who_runs')}>{list.map((m) => <button key={m} role="radio" aria-checked={p.mode === m} class={p.mode === m ? 'mode on' : 'mode'} disabled={busy} onClick={() => p.mode !== m && void S.control(m, goal !== p.goal ? goal : undefined)}><strong>{t(`m_${m}`)}</strong><span>{t(`m_${m}_d`)}</span></button>)}</div><Form class="goal"><label>{t('goal')}<input value={goal} maxLength={200} placeholder={t('goal_ph')} onInput={(e) => setGoal(e.currentTarget.value)} /></label>{goal !== (p.goal ?? '') && <button type="button" data-go class="do" disabled={busy} onClick={() => void S.settings({ goal })}>{t('save')}</button>}</Form></Block>;
 }
 function World() {
   const p = S.planet.value, m = S.me.value!, d = S.door.value, [name, setName] = useState<string>(p.name), [sure, setSure] = useState(false), busy = !!S.busy.value, facts = [...S.log.value].reverse().slice(0, 14);
-  return <><form class="goal" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void S.settings({ name }); }}><label>{t('name')}<input value={name} maxLength={24} onInput={(e) => setName(e.currentTarget.value)} /></label>{name.trim() !== p.name && <button class="do" disabled={busy}>{t('save')}</button>}</form>
+  return <><Form class="goal"><label>{t('name')}<input value={name} maxLength={24} onInput={(e) => setName(e.currentTarget.value)} /></label>{name.trim() !== p.name && <button type="button" data-go class="do" disabled={busy || !name.trim()} onClick={() => void S.settings({ name })}>{t('save')}</button>}</Form>
     <Block title={t('weather')}><Weather big /></Block>
     <Block title={t('who_lives')}><ul class="folk">{p.entities.map((b: any) => <li key={b.entity_id}><button onClick={() => S.pickBeing(b.entity_id)}><span class="els">{b.elements.map((e: Element, i: number) => <span key={i} class="tiny" style={{ color: ELEMENT[e].bright }}><Glyph e={e} size={17} /></span>)}</span><strong>{b.name}</strong><span class="soft">{b.status === 'dreaming' ? t('dreaming') : `${b.form_name} · ${t(`c_${b.mood as 'content'}`)}`}</span></button></li>)}</ul></Block>
     <Block title={t('land_list')}><div class="lands">{p.regions.map((r: any) => <button key={r.region_id} class="do" onClick={() => { S.panel.value = ''; S.pickLand(r.region_id); }}>{r.name}</button>)}</div></Block>
     <Block title={t('history')}><ol class="facts">{facts.map((f) => <li key={f.seq}><time>{span(S.clock.value - Date.parse(f.at))}</time>{f.text}</li>)}</ol></Block><Modes />
-    <Block title={t('rules')}><ul class="rules">{S.sight.value.rules.map((r: string) => <li key={r}>{r}</li>)}</ul></Block>
+    <Block title={t('rules')}><ul class="rules">{S.sight.value.rules.slice(0, 5).map((r: string) => <li key={r}>{r}</li>)}</ul></Block>
     <Block><div class="switches"><button class="switch" role="switch" aria-checked={p.open} disabled={busy} onClick={() => void S.settings({ open: !p.open })}><span>{t('visitors')}</span><b>{t(p.open ? 'on_' : 'off_')}</b></button><button class="switch" role="switch" aria-checked={sound.value} onClick={() => setSound(!sound.value)}><span>{t('sound')}</span><b>{t(sound.value ? 'on_' : 'off_')}</b></button><button class="switch" onClick={() => { const l = L() === 'zh' ? 'en' : 'zh'; setLocale(l); d.locale = l; void S.refresh(true); }}><span>{t('lang')}</span></button></div></Block>
     <Block>{m.saved ? <p class="soft">{t('kept')}{d.signOut && <> · <button class="text" onClick={() => void d.signOut!().then(() => location.assign('/'))}>{t('sign_out')}</button></>}</p> : d.loginUrl && m.features.login && m.guest ? <><a class="do strong" href={d.loginUrl}>{t('keep')}</a><p class="soft">{t('keep_note')}</p></> : m.guest ? <p class="soft">{t('keep_note')}</p> : null}
       <div class="kill">{sure ? <><p>{t('kill_note')}</p><div class="row"><button class="do danger" disabled={busy} onClick={() => void S.remove()}>{t('kill_sure')}</button><button class="do" onClick={() => setSure(false)}>{t('back')}</button></div></> : <button class="text" onClick={() => setSure(true)}>{t('kill')}</button>}</div></Block></>;

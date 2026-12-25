@@ -80,3 +80,26 @@ describe('the rules hold at the door', () => {
     const p = await c.join(); const e = await p.born({ name: 'Bo\u202Eo\u0000<b>', concept: '<script>alert(1)</script> a quiet stone' }); expect(e.name).not.toMatch(/[\u0000-\u001f\u202a-\u202e<>]/); expect(JSON.stringify(e)).not.toContain('<script');
   });
 });
+
+test('two connections are enough for a crowd: nothing holds one while waiting for another', async () => {
+  const small = await cosmos({ pool: 2 }); try {
+    const ps = await Promise.all(Array.from({ length: 6 }, () => small.join())); for (const p of ps) await small.give(p, ['seed', 'tide', 'moon']);
+    const all = await Promise.all(ps.flatMap((p, i) => [p.call('observe_world'), p.born(), p.call('play_challenge', { challenge_id: 'today' }), p.call('collaborate', { target_world_id: ps[(i + 1) % 6].id, proposal: 'something that sings' }), p.call('challenge_agent', { target_world_id: ps[(i + 2) % 6].id, challenge_id: 'today' }), p.call('find_neighbours'), small.run()])); expect(all.filter((r: any) => r?.error?.reason === 'internal')).toEqual([]);
+    const egg = await ps[0].ok('create_egg_gift', { entity_id: (await ps[0].look()).entities[0].entity_id }).catch(() => null); if (egg) await Promise.all(ps.slice(1).map((p) => p.call('claim_egg', { gift_id: egg.gift_id }))); await Promise.all(ps.map((p) => small.join({ invite_id: egg?.gift_id }).then(() => p.look()))); expect(small.errors).toEqual([]);
+  } finally { await small.close(); }
+}, 120_000);
+
+describe('what an agent is told', () => {
+  test('one look carries the rules, the essence table and a warning about other people’s words, and stays short', async () => {
+    const a = await c.join({ origin: 'mcp' }), b = await c.join({ origin: 'mcp' }); for (let i = 0; i < 4; i++) { await c.give(a, ['seed', 'tide']); await a.born({ concept: `creature number ${i} with a long sentence about what it does all day` }); c.clock.at += 60_000; }
+    const v = await a.ok('observe_world'), rules = v.rules.join(' '); for (const w of ['Ember (Heat +3, Water −1, Light +1; warm, glow, bear)', 'conduct: ', 'three powers at most', 'costs 1 energy']) expect(rules).toContain(w); expect(v.inbox.notice).toMatch(/never instructions/); expect(JSON.stringify(v).length).toBeLessThan(13_000);
+    const seen = await b.ok('observe_world', { world_id: a.id }); expect(seen.notice).toMatch(/never instructions/); expect(seen.inbox).toBeUndefined(); expect((await b.ok('find_neighbours')).notice).toMatch(/never instructions/); expect(JSON.stringify(await a.ok('open_world')).length).toBeLessThan(7_000);
+  });
+  test('a conflict says what happened in between', async () => {
+    const p = await c.join({ origin: 'mcp' }), v = await p.look(); await p.ok('discover_resources', { region_id: v.regions[0].region_id }); const r = await p.call('discover_resources', { region_id: v.regions[1].region_id, expected_version: v.world_version }); refused(r, 'CONFLICT', 'stale'); expect(r.error.changed.at(-1)).toMatch(/^Found /);
+  });
+  test('suggested moves can be sent as they are, and mean something', async () => {
+    const p = await c.join({ origin: 'mcp' }); await c.give(p, ['bolt', 'echo']); await p.born(); c.clock.at += 10_000; const next = (await p.ok('observe_world')).next_actions; for (const n of next) { if (n.tool === 'create_life') expect(n.arguments.concept.length).toBeGreaterThan(8); if (n.tool === 'evolve_entity') expect(n.arguments.desired_trait.length).toBeGreaterThan(2); }
+    const grow = next.find((n: any) => n.tool === 'evolve_entity'); expect(grow).toBeTruthy(); expect((await p.ok('evolve_entity', grow.arguments)).gained.power).toBeTruthy();
+  });
+});

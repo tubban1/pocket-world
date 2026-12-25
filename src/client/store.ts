@@ -73,11 +73,11 @@ export async function boot() {
 
 // ── Acting ──────────────────────────────────────────────────────────────────────────────────────
 const NO_VERSION = new Set(['set_control_mode', 'set_world_settings']), BARE = new Set(['stop_hosting', 'finish_challenge', 'delete_world']);
-/** One request, one key. If the planet moved on in between, look again and try once more; anything else is the player's decision. */
+/** One request, one key. If the planet moved on in between, look again and try once more; if the last birth is still settling, wait the few seconds; anything else is the player's decision. */
 async function act(tool: string, input: Record<string, unknown>, again = true): Promise<any> {
   const p = planet.value; touch(); try {
     return await door.value.tool(tool, { world_id: p.world_id, ...(BARE.has(tool) ? {} : { idempotency_key: uuid(), control_epoch: p.control_epoch, ...(NO_VERSION.has(tool) ? {} : { expected_version: p.world_version }) }), ...input });
-  } catch (e) { if (again && e instanceof Refusal && (e.reason === 'stale' || (e.reason === 'epoch' && !run.value))) { await refresh(true); return act(tool, input, false); } throw e; }
+  } catch (e) { if (again && e instanceof Refusal && (e.reason === 'stale' || (e.reason === 'epoch' && !run.value))) { await refresh(true); return act(tool, input, false); } if (again && e instanceof Refusal && e.reason === 'settling') { await sleep(5_200); return act(tool, input); } throw e; }
 }
 async function doing(name: string, f: () => Promise<void>) { if (busy.value) return; busy.value = name; try { await f(); } catch (e) { film.value = false; trouble(e); if (e instanceof Refusal) await refresh(true).catch(() => {}); } finally { busy.value = ''; } }
 export function drop() { batch(() => { orbs.value = []; concept.value = ''; place.value = who.value = sky.value = null; born.value = carry.value = null; caption.value = ''; }); }
@@ -100,9 +100,11 @@ export const feed = (entity: string, unit: string, wish: string) => doing('feed'
 /** The very first wish: a planet is made for it, and the creature is the first thing that happens there. */
 export const firstWish = (text: string) => doing('first', async () => {
   const d = door.value; await d.prepare(); film.value = true; let s = await d.tool('join_world', {}); me.value = await d.me(); home = s.planet.world_id; cursor = 0; log.value = []; gift.value = shown.value = null; egg = null; if (!s.planet.entities.every((e: any) => e.genome)) s = await observe(home!);
-  take(s); if (d.kind === 'web') history.replaceState(null, '', '/'); await draw(s.planet); view.value = 'home'; if (stage) { stage.overview(0.01); await sleep(60); stage.arrive(); stage.overview(2.6); await pace(1500); }
-  const next = s.next_actions.find((n: any) => n.tool === 'create_life'), ids: string[] = next?.arguments.resource_ids ?? s.planet.resources.slice(0, 2).map((u: any) => u.resource_id); orbs.value = ids; const els = chosen.value.map((u) => u.element);
-  try { await reveal(await act('create_life', { resource_ids: ids, concept: text.trim() || next?.arguments.concept || '', traits: [] }), els); } catch (e) { film.value = false; concept.value = text; throw e; } finally { storage(`pw_v:${home}`, '1'); storage(`pw_t:${home}`, String(Date.now())); }
+  take(s); if (d.kind === 'web') history.replaceState(null, '', '/');
+  const next = s.next_actions.find((n: any) => n.tool === 'create_life'), ids: string[] = next?.arguments.resource_ids ?? s.planet.resources.slice(0, 2).map((u: any) => u.resource_id); orbs.value = ids; const els = chosen.value.map((u) => u.element), since = performance.now();
+  // The creature is made while its planet is being drawn; a slow device then skips the long way in.
+  const made = act('create_life', { resource_ids: ids, concept: text.trim() || next?.arguments.concept || '', traits: [] }); made.catch(() => {}); await draw(s.planet); view.value = 'home'; if (stage) { stage.overview(0.01); await sleep(60); stage.arrive(); stage.overview(2.6); if (performance.now() - since < 4000) await pace(1500); }
+  try { await reveal(await made, els); } catch (e) { film.value = false; concept.value = text; throw e; } finally { storage(`pw_v:${home}`, '1'); storage(`pw_t:${home}`, String(Date.now())); }
 });
 export const hatch = () => doing('hatch', async () => {
   const g = gift.value, d = door.value; await d.prepare(); const r = await d.tool('claim_egg', { gift_id: g.gift_id, idempotency_key: uuid() }); me.value = await d.me(); home = r.world_id; film.value = true; if (stage) { stage.faceEgg(1.2); await pace(700); stage.crack(); chime(g.look.elements, 1); await pace(1700); }

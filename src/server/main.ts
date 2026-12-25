@@ -22,6 +22,8 @@ export function start(cfg: Config, s: Service, o: { worker?: boolean; root?: str
       return web.fetch(r, { ip: env?.incoming?.socket?.remoteAddress ?? '' });
     },
   });
+  // Longer than any client keeps an idle connection, so nobody writes into one that is just being closed.
+  (server as any).keepAliveTimeout = 75_000; (server as any).headersTimeout = 80_000;
   const worker = o.worker ? runWorker(s.app, { worker: `web-${process.pid}`, provider: s.provider, contracts: s.contracts, signal: stop.signal }) : null;
   return { server, close: async () => { stop.abort(); await worker; await new Promise<void>((ok) => { server.close(() => ok()); (server as any).closeAllConnections?.(); }); await s.app.db.end(); } };
 }

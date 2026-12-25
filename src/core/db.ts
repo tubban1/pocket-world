@@ -14,8 +14,8 @@ export const bindSchema = (sql: string, schema: string) => {
 /** Neon terminates TLS with a public CA, so ask pg for full verification explicitly. */
 export const strictTls = (url: string) => url.replace('sslmode=require', 'sslmode=verify-full');
 
-export function openDb(url: string, schema = 'pocket', max = 10): Db {
-  const pool = new pg.Pool({ connectionString: strictTls(url), max, idleTimeoutMillis: 20_000, connectionTimeoutMillis: 15_000 });
+export function openDb(url: string, schema = 'pocket', max = 10, waitMs = 15_000): Db {
+  const pool = new pg.Pool({ connectionString: strictTls(url), max, idleTimeoutMillis: 20_000, connectionTimeoutMillis: waitMs });
   pool.on('error', () => { /* idle client dropped by the pooler; the next query reconnects */ });
   const wrap = (c: { query: (t: string, p?: unknown[]) => Promise<{ rows: any[] }> }): Q =>
     async (text, params) => (await c.query(bindSchema(text, schema), params)).rows;

@@ -103,6 +103,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -877,7 +886,8 @@
           "required": [
            "objective",
            "progress",
-           "score"
+           "score",
+           "moves_left"
           ],
           "properties": {
            "objective": {
@@ -919,6 +929,10 @@
               "maximum": 20
              }
             }
+           },
+           "moves_left": {
+            "type": "integer",
+            "minimum": 0
            }
           }
          }
@@ -926,6 +940,10 @@
        },
        "owner": {
         "type": "boolean"
+       },
+       "notice": {
+        "type": "string",
+        "maxLength": 200
        },
        "rules": {
         "type": "array",
@@ -1053,7 +1071,7 @@
        "brief",
        "full"
       ],
-      "description": "`full` adds the geometry a renderer needs."
+      "description": "`full` adds what a renderer needs: geometry, positions and the raw facts behind the history."
      },
      "world_key": {
       "type": "string",
@@ -1135,6 +1153,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -1909,7 +1936,8 @@
           "required": [
            "objective",
            "progress",
-           "score"
+           "score",
+           "moves_left"
           ],
           "properties": {
            "objective": {
@@ -1951,6 +1979,10 @@
               "maximum": 20
              }
             }
+           },
+           "moves_left": {
+            "type": "integer",
+            "minimum": 0
            }
           }
          }
@@ -1958,6 +1990,10 @@
        },
        "owner": {
         "type": "boolean"
+       },
+       "notice": {
+        "type": "string",
+        "maxLength": 200
        },
        "rules": {
         "type": "array",
@@ -2060,7 +2096,7 @@
   {
    "name": "discover_resources",
    "title": "Search a region",
-   "description": "Spend 1 energy to find one essence. Each region leans toward three kinds; the draw is seeded on the server and cannot be rerolled.",
+   "description": "Spend 1 energy to find one essence. Each region leans toward three kinds, first named first likely, and turns up less of what you already hold. The draw is seeded on the server and cannot be rerolled.",
    "inputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -2179,6 +2215,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -2305,6 +2350,63 @@
         },
         "maxItems": 12
        },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
+       },
        "sky_resolved": {
         "type": "array",
         "items": {
@@ -2369,7 +2471,7 @@
   {
    "name": "create_life",
    "title": "Create a life",
-   "description": "Spend 2 energy and 2–3 essences to bring a new creature to life. Imagine something specific and strange, and shape its body in `design`. The rules decide its powers, luck and effect on the weather; the receipt says what really happened.",
+   "description": "Spend 2 energy and 2–3 essences to bring a new creature to life. Imagine something specific and strange, and shape its body in `design`. The rules decide its powers, luck and effect on the weather; `rules` in any look at your planet lists what each essence can carry and which weather it pushes. The receipt says what really happened.",
    "inputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -2746,6 +2848,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -3191,6 +3302,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -3633,6 +3801,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -4079,6 +4256,63 @@
         },
         "maxItems": 12
        },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
+       },
        "sky_resolved": {
         "type": "array",
         "items": {
@@ -4143,7 +4377,7 @@
   {
    "name": "evolve_entity",
    "title": "Evolve",
-   "description": "Spend 2 energy and one essence that does not clash with it. It keeps its body, grows a new part, and may gain a power or a mutation. Five stages at most.",
+   "description": "Spend 2 energy and one essence that does not clash with it. Its body stays and grows a new part; name a skin, a way of moving or a power and it may take that on too, and a mutation can happen. The receipt notes every change. Five stages at most.",
    "inputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -4406,6 +4640,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -4740,6 +4983,7 @@
         "required": [
          "mutations",
          "power",
+         "lost_power",
          "stature"
         ],
         "properties": {
@@ -4773,6 +5017,30 @@
           }
          },
          "power": {
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "bear",
+             "conduct",
+             "shelter",
+             "pollinate",
+             "sing",
+             "glow",
+             "drink",
+             "warm",
+             "cool",
+             "dream",
+             "mend",
+             "wander"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "lost_power": {
           "anyOf": [
            {
             "type": "string",
@@ -4911,6 +5179,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -5305,6 +5630,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -5507,6 +5841,63 @@
         },
         "maxItems": 12
        },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
+       },
        "sky_resolved": {
         "type": "array",
         "items": {
@@ -5673,6 +6064,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -5760,7 +6160,7 @@
   {
    "name": "open_world",
    "title": "Show the planet",
-   "description": "Show the living planet to your person inside the conversation, with a short summary for you.",
+   "description": "Show the living planet to your person inside the conversation. You get the planet and your next moves; observe_world has the rest.",
    "inputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -5852,6 +6252,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -6626,7 +7035,8 @@
           "required": [
            "objective",
            "progress",
-           "score"
+           "score",
+           "moves_left"
           ],
           "properties": {
            "objective": {
@@ -6668,6 +7078,10 @@
               "maximum": 20
              }
             }
+           },
+           "moves_left": {
+            "type": "integer",
+            "minimum": 0
            }
           }
          }
@@ -6675,6 +7089,10 @@
        },
        "owner": {
         "type": "boolean"
+       },
+       "notice": {
+        "type": "string",
+        "maxLength": 200
        },
        "rules": {
         "type": "array",
@@ -6878,6 +7296,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -6885,7 +7312,8 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-       "neighbours"
+       "neighbours",
+       "notice"
       ],
       "properties": {
        "neighbours": {
@@ -6893,6 +7321,10 @@
         "items": {
          "type": "object"
         }
+       },
+       "notice": {
+        "type": "string",
+        "maxLength": 200
        }
       }
      }
@@ -7058,6 +7490,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -7152,6 +7593,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -7340,6 +7838,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -7466,6 +7973,63 @@
         },
         "maxItems": 12
        },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
+       },
        "sky_resolved": {
         "type": "array",
         "items": {
@@ -7530,7 +8094,7 @@
   {
    "name": "collaborate",
    "title": "Propose a collision",
-   "description": "Ask another planet to drift close to yours. If they agree, one life from each side has a child together and both planets keep it. Nobody loses anything.",
+   "description": "Ask another planet to drift close to yours. If they agree, one life from each side has a child together, coloured by the words of the proposal, and both planets keep it. Nobody loses anything.",
    "inputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -7660,6 +8224,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -7758,6 +8331,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -7951,6 +8581,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -8310,6 +8949,63 @@
         },
         "maxItems": 12
        },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
+       },
        "sky_resolved": {
         "type": "array",
         "items": {
@@ -8374,7 +9070,7 @@
   {
    "name": "play_challenge",
    "title": "Enter today’s challenge",
-   "description": "Open your copy of the same planet everyone gets, with 8 moves. Use arena_id as world_id with discover, create and evolve. Scored by a published formula: 60 goal, 20 thrift, 20 variety.",
+   "description": "Open your copy of the same planet everyone gets, with 8 moves. Every discover, create or evolve is one move there, whatever it costs at home. Look at arena_id first: it has its own version, epoch, essences and rules with the exact scoring formula, and every receipt shows your score so far.",
    "inputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -8494,6 +9190,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -8596,6 +9301,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -8755,6 +9517,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -8948,6 +9719,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -9050,6 +9830,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -9238,6 +10075,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -9347,6 +10193,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -9531,6 +10434,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -9635,6 +10547,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -9789,6 +10758,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -9807,7 +10785,10 @@
     {
      "type": "noauth"
     }
-   ]
+   ],
+   "ui": {
+    "resourceUri": "ui://pocket-world/planet.html"
+   }
   },
   {
    "name": "claim_egg",
@@ -9916,6 +10897,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -10283,6 +11273,63 @@
         },
         "maxItems": 12
        },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
+       },
        "sky_resolved": {
         "type": "array",
         "items": {
@@ -10479,6 +11526,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -10581,6 +11637,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -10735,6 +11848,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -10753,7 +11875,10 @@
     {
      "type": "noauth"
     }
-   ]
+   ],
+   "ui": {
+    "resourceUri": "ui://pocket-world/planet.html"
+   }
   },
   {
    "name": "revoke_link",
@@ -10886,6 +12011,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -10980,6 +12114,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -11178,6 +12369,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -11272,6 +12472,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -11432,6 +12689,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -11526,6 +12792,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -11712,6 +13035,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -11809,6 +13141,63 @@
          }
         },
         "maxItems": 12
+       },
+       "arena": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "objective",
+         "progress",
+         "score",
+         "moves_left"
+        ],
+        "properties": {
+         "objective": {
+          "type": "object"
+         },
+         "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "total",
+           "objective",
+           "efficiency",
+           "diversity"
+          ],
+          "properties": {
+           "total": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+           },
+           "objective": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+           },
+           "efficiency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           },
+           "diversity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+           }
+          }
+         },
+         "moves_left": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "On a challenge planet: how you stand after this move."
        },
        "sky_resolved": {
         "type": "array",
@@ -11963,6 +13352,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },
@@ -12100,6 +13498,15 @@
        "control_epoch": {
         "type": "integer",
         "minimum": 0
+       },
+       "changed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "maxItems": 3,
+        "description": "On CONFLICT: the last things that happened there."
        }
       }
      },

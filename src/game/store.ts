@@ -46,7 +46,7 @@ function remember(m: Memory, facts: Fact[], now: number) {
   for (const f of facts) { m.counts[f.kind] = (m.counts[f.kind] ?? 0) + 1; if (NOTABLE.has(f.kind) || (f.kind === 'born' && ['rare', 'exceptional'].includes(String(f.params.rarity)))) m.notable = [...m.notable, { kind: f.kind, at: iso(now), params: Object.fromEntries(['title', 'rarity', 'region', 'world', 'mine', 'theirs'].flatMap((k) => (f.params[k] === undefined ? [] : [[k, f.params[k]]]))) }].slice(-10); }
 }
 /** News from outside that changes nothing this planet's owner could be deciding about, so it must not invalidate their move. */
-const QUIET = new Set(['asked', 'egg_hatched_away', 'match_won', 'match_lost', 'match_drawn', 'scored', 'mood', 'first_of_kind']);
+const QUIET = new Set(['asked', 'egg_hatched_away', 'match_won', 'match_lost', 'match_drawn', 'scored', 'duel_on', 'mood', 'first_of_kind']);
 /** Write one planet's turn back in a single statement: the row, new and spent essences, changed lives, events and the facts. */
 export async function saveWorld(q: Q, w: World, t: Turn, o: { receipt?: string; command?: boolean } = {}): Promise<void> {
   const { p } = w; if (o.command || t.facts.some((f) => !QUIET.has(f.kind))) p.version += 1;

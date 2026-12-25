@@ -1,6 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { ELEMENT, type Element } from '../../world/elements.ts';
 
+/** Some hosts show us in a frame that may not submit forms, and there the browser drops the submit event without a word. So nothing here submits: the button marked `data-go` is pressed, by hand or with Enter. */
+export const Form = ({ class: c, children }: { class?: string; children: ComponentChildren }) => <form class={c} onSubmit={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.key !== 'Enter' || e.shiftKey || e.isComposing || (e.target as HTMLElement).tagName === 'BUTTON') return; e.preventDefault(); e.currentTarget.querySelector<HTMLButtonElement>('button[data-go]:not(:disabled)')?.click(); }}>{children}</form>;
+
 /** Drawn for this game on one 24-unit grid with one pen. */
 const Line = ({ children, size = 20, label }: { children: ComponentChildren; size?: number; label?: string }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden={label ? undefined : 'true'} role={label ? 'img' : undefined} aria-label={label}>{children}</svg>;
 const GLYPH: Record<Element, ComponentChildren> = {

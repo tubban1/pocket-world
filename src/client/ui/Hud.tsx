@@ -4,7 +4,7 @@ import { ringDistance } from '../../world/elements.ts';
 import { RULES } from '../../world/rules.ts';
 import { locale, span, t } from '../i18n.ts';
 import * as S from '../store.ts';
-import { Drop, Glyph, Icon, SkyIcon, Mark } from './icons.tsx';
+import { Form, Drop, Glyph, Icon, SkyIcon, Mark } from './icons.tsx';
 
 const L = () => locale.value;
 export function Weather({ big }: { big?: boolean }) {
@@ -42,8 +42,8 @@ export function Dock() {
 function Vessel() {
   const c = S.chosen.value, m = S.mix.value, cost = RULES.cost.create, busy = S.busy.value, ready = c.length >= 2 && S.energy.value.now >= (S.view.value === 'arena' ? 1 : cost), box = useRef<HTMLTextAreaElement>(null), where = S.land(S.place.value);
   return <div class="vessel"><div class="mixing">{c.map((u, i) => <button key={u.resource_id} class="slot" onClick={() => S.toggle(u.resource_id)} aria-label={`${t('clear')} ${u.name}`} style={{ '--i': i }}><Drop e={u.element} size={52} /></button>)}{c.length < 2 && <span class="slot hollow" />}<p class={m ? `mix ${m}` : 'mix'}>{m ? t(`t_${m}`) : t('pick_more')}</p></div>
-    {c.length >= 2 && <form class="wish" onSubmit={(e) => { e.preventDefault(); if (ready) void S.make(); }}><textarea ref={box} rows={2} maxLength={300} value={S.concept.value} placeholder={S.spark.value} aria-label={t('wish')} onInput={(e) => { S.concept.value = e.currentTarget.value; S.touch(); }} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (ready) void S.make(); } }} />
-      <div class="wish-row"><button type="button" class="ghost" onClick={() => { S.ideaSeed.value++; S.concept.value = ''; }}><Icon n="dice" size={18} />{t('another')}</button><div class="pair" role="group">{(['life', 'object'] as const).map((k) => <button type="button" key={k} aria-pressed={S.kind.value === k} onClick={() => { S.kind.value = k; }}>{t(k)}</button>)}</div>{where && <span class="soft where">{where.name}</span>}<button class="do strong" disabled={!ready || !!busy}>{busy === 'make' ? t('waking') : t('wake')}</button></div></form>}</div>;
+    {c.length >= 2 && <Form class="wish"><textarea ref={box} rows={2} maxLength={300} value={S.concept.value} placeholder={S.spark.value} aria-label={t('wish')} onInput={(e) => { S.concept.value = e.currentTarget.value; S.touch(); }} />
+      <div class="wish-row"><button type="button" class="ghost" onClick={() => { S.ideaSeed.value++; S.concept.value = ''; }}><Icon n="dice" size={18} />{t('another')}</button><div class="pair" role="group">{(['life', 'object'] as const).map((k) => <button type="button" key={k} aria-pressed={S.kind.value === k} onClick={() => { S.kind.value = k; }}>{t(k)}</button>)}</div>{where && <span class="soft where">{where.name}</span>}<button type="button" data-go class="do strong" disabled={!ready || !!busy} onClick={() => void S.make()}>{busy === 'make' ? t('waking') : t('wake')}</button></div></Form>}</div>;
 }
 function Land() {
   const r = S.land(S.place.value); if (!r) return null; const busy = S.busy.value;
@@ -61,14 +61,16 @@ export function Portrait() {
     <div class={`comfort ${b.mood}`}><i style={{ '--v': b.comfort }} /><span>{b.status === 'dreaming' ? t('dreaming') : t(MOOD[b.mood as keyof typeof MOOD])}</span><span class="soft">{t('stage', { n: b.stage })} · {t('likes')} {Object.entries(b.likes).map(([a, n]) => t('likes_v', { axis: AXIS[a as 'heat'].name[L()], n: Math.round(n as number) })).join(L() === 'zh' ? '，' : ', ')}</span></div>
     {parents.length > 0 && <p class="soft kin">{t('parents')} {parents.map((p: any) => <button key={p.entity_id} class="text" onClick={() => S.pickBeing(p.entity_id)}>{p.name}</button>)}</p>}
     {mine && b.status !== 'dreaming' && (grown ? <p class="soft">{t('grown')}</p> : kinds.length > 0 && <div class="feed"><p class="soft">{kinds.some(fits) ? t('feed') : t('clash_all')}</p><div class="pocket small">{kinds.map((e) => <button key={e} class={pick?.element === e ? 'orb out' : 'orb'} disabled={!fits(e)} aria-pressed={pick?.element === e} aria-label={ELEMENT[e].name[L()]} onClick={() => { const u = list.find((x) => x.element === e)!; S.orbs.value = pick?.element === e ? [] : [u.resource_id]; }} style={{ '--c': ELEMENT[e].color, '--b': ELEMENT[e].bright }}><Drop e={e} size={38} /></button>)}</div>
-      {pick && <form onSubmit={(e) => { e.preventDefault(); void S.feed(b.entity_id, pick.resource_id, wish); }}><input value={wish} maxLength={100} placeholder={t('want')} aria-label={t('want')} onInput={(e) => setWish(e.currentTarget.value)} /><button class="do strong" disabled={!!busy || S.energy.value.now < (S.view.value === 'arena' ? 1 : RULES.cost.evolve)}>{t('feed_with', { name: pick.name })}</button></form>}</div>)}
+      {pick && <Form><input value={wish} maxLength={100} placeholder={t('want')} aria-label={t('want')} onInput={(e) => setWish(e.currentTarget.value)} /><button type="button" data-go class="do strong" disabled={!!busy || S.energy.value.now < (S.view.value === 'arena' ? 1 : RULES.cost.evolve)} onClick={() => void S.feed(b.entity_id, pick.resource_id, wish)}>{t('feed_with', { name: pick.name })}</button></Form>}</div>)}
     {S.mine.value && home && b.status !== 'dreaming' && <div class="acts">{mine && b.kind === 'life' && <button class="line" onClick={() => void S.lay(b.entity_id)} disabled={!!busy || rest > 0 || S.energy.value.now < 1}><Icon n="egg" /><span>{rest > 0 ? t('lay_rest', { m: Math.ceil(rest / 60_000) }) : t('lay')}</span></button>}<button class="line" onClick={() => void S.show(b.entity_id)} disabled={!!busy || !!S.run.value}><Icon n="share" /><span>{t('show')}</span></button></div>}
   </aside>;
 }
 /** A birth is introduced the way a film introduces its lead: the name, large, over the picture. */
+/** How many ems the longest word of a name takes, so it is set as large as the picture allows and never cut off. */
+export const wide = (name: string) => ({ '--w': Math.max(4, ...name.split(/\s+/).map((w) => [...w].reduce((n, c) => n + (/[\u2e80-\uffff]/.test(c) ? 1.03 : 0.62), 0))).toFixed(2) });
 export function Birth() {
-  const x = S.born.value; if (!x) return null; const b = x.entity, r = x.receipt?.delta?.registry, zh = L() === 'zh';
-  return <section class="birth" aria-live="polite"><p class="kicker">{b.form_name}<Rarity r={b.rarity} /></p><h1 class={[...b.name].length > (zh ? 6 : 12) ? 'long' : ''}>{b.name}</h1><p class="story">{b.story}</p>
+  const x = S.born.value; if (!x) return null; const b = x.entity, r = x.receipt?.delta?.registry;
+  return <section class="birth" aria-live="polite"><p class="kicker">{b.form_name}<Rarity r={b.rarity} /></p><h1 class="name" style={wide(b.name)}>{b.name}</h1><p class="story">{b.story}</p>
     <p class="gifts">{b.powers.map((p: any) => <span key={p.id}><strong>{p.name}</strong> {p.does}</span>)}{b.mutations.map((m: any) => <span key={m.id} class="mut"><strong>{m.name}</strong> {t('mutated')}</span>)}</p>{r?.first ? <p class="first">{t('first')}</p> : r?.seen > 1 ? <p class="soft">{t('seen_n', { n: r.seen })}</p> : null}
     {!S.film.value && <div class="row"><button class="do strong" onClick={S.carryOn}>{t('on')}</button>{S.view.value === 'home' && !S.run.value && <button class="ghost" onClick={() => void S.show(b.entity_id)}><Icon n="share" size={18} />{t('show')}</button>}{!S.plain.value && <button class="ghost" onClick={() => void S.again()}><Icon n="again" size={18} />{t('replay')}</button>}</div>}</section>;
 }

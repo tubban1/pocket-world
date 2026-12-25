@@ -1,6 +1,6 @@
 {
   "name": "pocket-world",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,8 +19,11 @@
     "test": "vitest run",
     "test:browser": "vitest run -c vitest.browser.config.ts",
     "test:neon": "tsx scripts/test-neon.ts",
-    "art": "tsx scripts/art.ts",
-    "cards": "tsx scripts/cards-preview.ts"
+    "contract": "tsx scripts/contract.ts",
+    "evidence:planets": "tsx scripts/evidence-planets.ts",
+    "evidence:pairs": "tsx scripts/evidence-pairs.ts",
+    "evidence:unattended": "tsx scripts/evidence-unattended.ts",
+    "growth": "tsx scripts/growth.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

@@ -6,7 +6,7 @@ import { createWeb } from './http.ts';
 import { openService } from './service.ts';
 
 /**
- * Production entry on Vercel: one function behind the static files. Nothing here keeps the town alive on its own;
+ * Production entry on Vercel: one function behind the static files. Nothing here keeps planets alive on its own;
  * that is the job of the standalone worker or of /api/cron/tick. While people play, each instance also lends a hand after
  * answering, so a late scheduler never freezes what they see. Overlap is safe because jobs are leased.
  */
