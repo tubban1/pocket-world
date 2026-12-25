@@ -1,6 +1,6 @@
-﻿# 09 数据模型与迁移 v0.2
+# 09 数据模型与迁移 v0.3
 
-数据库 Neon 项目 bitter-darkness-86996950，pocket_world PostgreSQL 18（已通过连接查询；尚未建立表）。初始部署使用最小权限运行角色，owner仅迁移。所有 SQL 版本化迁移，先 test branch 验证，不在 production 直接试错。
+数据库 Neon 项目 bitter-darkness-86996950，pocket_world PostgreSQL 18。表都建在独立 schema（`DB_SCHEMA`，默认 `pocket`），不使用 `public`。运行用 `DATABASE_URL`，迁移用 `DATABASE_URL_UNPOOLED`；目前两者是同一个开发角色，生产建议分开（见 INFRA_REQUESTS）。所有 SQL 版本化迁移，先 test branch 验证，不在 production 直接试错。
 ## 实体（标识UUID，时间 timestamptz，版本 bigint 限制在 JS 安全整数内）
 | 表 | 核心字段/约束 |
 |---|---|
@@ -31,4 +31,5 @@
 
 ## 事务及数据生命周期
 动作/参与者/角色/世界 seq/outbox同事务；并发最后槽位以唯一约束兜底；模型调用外置。认领锁 guest +角色，迁移 owner 同事务 revoke及consume。预算行锁单事务预留；工作者运行使用单独权限。公共读经 allowlist DTO（或只读视图），禁止 SELECT * 回传。索引：event deadline/state、world/scene、job due、guest expires、event_log cursor、invite hash、accounts owner、budget day。游标日志24h在线窗口，30天可诊断摘要（默认待隐私评审）；guest7天+24h删除，公开分享默认30天或撤回，增长数据≤90天聚合去标识。测试分支使用合成数据，不复制真实秘密。
-迁移顺序 M001 身份/世界/角色，M002 事件/参与/动作/outbox/job，M003 物品/关系/公开投影，M004 claim/OAuth，M005 budget/usage/analytics/moderation。每次验证 schema约束、并发、迁移重跑和回滚计划；生产迁移需备份/恢复演练，不执行破坏性语句。
+v0.3 另有 world_marks（结局留在镇上的变化）、account_sessions、oauth_clients / oauth_codes / oauth_tokens、login_states、scheduler_runs、rate_counters、schema_migrations；outbox 由 event_log 的有序 seq 取代，没有单独建表。
+迁移文件：001 身份与小镇、002 故事/动作/任务、003 物品/社交/公开内容、004 认领与 OAuth、005 预算/增长/限流、006 记忆归属。`npm run migrate` 只向前、逐个事务、带校验和与互斥锁，已执行的文件被改动会报错。锁顺序固定：角色（按 id）→ 故事 → 任务 → 小镇。每次验证 schema约束、并发、迁移重跑和回滚计划；生产迁移需备份/恢复演练，不执行破坏性语句。

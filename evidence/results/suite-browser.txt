@@ -1,0 +1,31 @@
+# npm run test:browser：真实 Edge，构建产物，本机 PostgreSQL 18，2026-12-25
+
+✓ tests/browser/layout.test.ts > 320×568 zh 26763ms
+✓ tests/browser/layout.test.ts > 320×568 en 16413ms
+both screens show the ending 6125 ms after the friend chose
+✓ tests/browser/viral.test.ts > a stranger decides, a friend steps in from the link, and both see one ending 50157ms
+✓ tests/browser/layout.test.ts > 390×844 en 15684ms
+✓ tests/browser/layout.test.ts > 480×600 zh 17519ms
+✓ tests/browser/viral.test.ts > a finished story becomes a card, and a stranger who opens it tries another road 38730ms
+✓ tests/browser/layout.test.ts > 768×1024 zh 17488ms
+✓ tests/browser/layout.test.ts > 1024×768 en 18850ms
+✓ tests/browser/viral.test.ts > a link that was taken back leads into town instead of a dead end 25002ms
+✓ tests/browser/layout.test.ts > 1280×800 en 18719ms
+✓ tests/browser/viral.test.ts > a neighbour fills the seat when no friend is around 24776ms
+✓ tests/browser/layout.test.ts > text at 200% still fits and scrolls 15151ms
+✓ tests/browser/layout.test.ts > the first story can be played with the keyboard alone, without motion 14186ms
+✓ tests/browser/living.test.ts > handing over, being away, and taking the character back 36013ms
+✓ tests/browser/layout.test.ts > the painted ground is there up close and from far away 46314ms
+✓ tests/browser/living.test.ts > walking across town, meeting a neighbour and hearing them answer 25397ms
+✓ tests/browser/living.test.ts > the town by night, from the diary to the album 24934ms
+✓ tests/browser/living.test.ts > losing the connection is said plainly and mends itself 15315ms
+✓ tests/browser/living.test.ts > a town that cannot be reached offers another try 18951ms
+✓ tests/browser/account.test.ts > a guest signs in, keeps the same character, and finds it again on another device 57233ms
+✓ tests/browser/account.test.ts > a visitor who only reloads is still themselves, and can leave for good 21405ms
+✓ tests/browser/host.test.ts > the town plays inside a sandboxed MCP Apps frame without exposing the visitor’s secret 28872ms
+✓ tests/browser/host.test.ts > a frame that may not reach our server still shows the town and an honest way on 9456ms
+✓ tests/browser/host.test.ts > an invitation opened by the model goes straight to the friend’s seat 16096ms
+Test Files  5 passed (5)
+Tests  24 passed (24)
+Start at  14:48:18
+Duration  353.67s (tests 98%, import 2%)

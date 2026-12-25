@@ -1,0 +1,11 @@
+/** `npm run build` — fonts, web client, MCP App document, card assets and server bundles into dist/. Name steps to run only those. */
+import { cpSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
+import { build as esbuild } from 'esbuild';
+import { build as vite } from 'vite';
+const only = process.argv.slice(2).filter((a) => !a.startsWith('-')), step = async (n: string, f: () => unknown) => { if (only.length && !only.includes(n)) return; const t = Date.now(); await f(); console.log(`${n} ${((Date.now() - t) / 1000).toFixed(1)}s`); };
+await step('fonts', async () => { await import('./fonts.ts'); });
+const spread = () => { mkdirSync('src/client/public/fonts', { recursive: true }); for (const f of ['underlamp-regular.woff2', 'underlamp-bold.woff2', 'OFL.txt']) cpSync(`build/fonts/${f}`, `src/client/public/fonts/${f}`); }; if (existsSync('build/fonts/OFL.txt')) spread();
+await step('cards', () => { rmSync('dist/cards', { recursive: true, force: true }); mkdirSync('dist/cards/fonts', { recursive: true }); cpSync('art/cards', 'dist/cards/art', { recursive: true }); cpSync('build/fonts/slices', 'dist/cards/fonts', { recursive: true }); for (const f of ['underlamp-regular.ttf', 'underlamp-bold.ttf', 'widths.json', 'chars.txt']) cpSync(`build/fonts/${f}`, `dist/cards/fonts/${f}`); cpSync('node_modules/@resvg/resvg-wasm/index_bg.wasm', 'dist/cards/resvg.wasm'); });
+await step('web', () => vite({ logLevel: 'warn' }));
+if (existsSync('app.html')) await step('app', async () => { await vite({ logLevel: 'warn', configFile: 'vite.app.config.ts' }); renameSync('dist/app/app.html', 'dist/app/town.html'); });
+await step('server', async () => { rmSync('dist/server', { recursive: true, force: true }); rmSync('dist/db', { recursive: true, force: true }); cpSync('db/migrations', 'dist/db/migrations', { recursive: true }); await esbuild({ entryPoints: { main: 'src/server/main.ts', worker: 'src/worker/main.ts', migrate: 'scripts/migrate.ts' }, outdir: 'dist/server', bundle: true, platform: 'node', target: 'node22', format: 'esm', outExtension: { '.js': '.mjs' }, sourcemap: true, logLevel: 'warning', external: ['pg-native'], banner: { js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" } }); });

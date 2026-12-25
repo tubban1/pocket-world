@@ -1,0 +1,12 @@
+import { APPEARANCES, LOCATIONS, TRAITS, type LocationId } from '../domain/types.ts';
+import { NPCS } from '../domain/rules.ts';
+import { Town, type Person } from './scene/engine.ts';
+import './styles.css';
+/** Development only: look at the town under any hour, framing and cast. */
+const q = new URLSearchParams(location.search), town = await Town.create(document.querySelector('canvas')!, document.querySelector('.tags')!, { preserve: true });
+const cast: Person[] = q.get('cast') === 'none' ? [] : q.get('cast') === 'line' ? APPEARANCES.flatMap((s, i) => [0, 1, 2].map((j) => ({ id: `${s}${j}`, name: `${s} ${TRAITS[j]}`, species: s, seed: (i * 7919 + j * 104729 + 13 * j) >>> 0, trait: TRAITS[j], role: null, at: 'square' as LocationId, path: null, started: 0, arrive: 0, doing: null, me: false })))
+  : [...NPCS.map((n, i) => ({ id: n.role, name: n.name, species: n.appearance, seed: 1000 + i * 77, trait: n.trait, role: n.role, at: n.home, path: null, started: 0, arrive: 0, doing: null, me: false })), { id: 'me', name: '豆沙', species: 'fox' as const, seed: 4243, trait: 'curious' as const, role: null, at: 'square' as LocationId, path: null, started: 0, arrive: 0, doing: null, me: true }];
+town.people(cast); town.words({ place: Object.fromEntries(LOCATIONS.map((l) => [l, l])) as Record<LocationId, string>, goto: (l) => l }); town.time(Number(q.get('h') ?? 12), true);
+if (q.get('marks')) town.setMarks([{ id: '1', spot: 'square_lantern', outcome_code: q.get('marks') === '2' ? 'REPAIRED' : 'FOUND', ending_id: 'FOUND.quiet', decor: null, label: '' }, { id: '2', spot: 'pond_candles', outcome_code: 'CANDLE_FEST', ending_id: 'CANDLE_FEST.quiet', decor: null, label: '' }, { id: '3', spot: 'garden_tree', outcome_code: 'TREEHOUSE', ending_id: 'TREEHOUSE.quiet', decor: 'flags', label: '' }, { id: '4', spot: 'garden_hut', outcome_code: 'GARDEN_HIDEOUT', ending_id: 'GARDEN_HIDEOUT.quiet', decor: 'flowers', label: '' }, { id: '5', spot: 'cafe_mail', outcome_code: q.get('marks') === '2' ? 'DELIVERED' : 'RETURNED_SAFE', ending_id: 'x', decor: null, label: '' }]);
+if (q.get('pins')) town.stories([{ id: 'a', template: 'moon_lantern', at: 'square', mine: true, title: '失踪的月亮灯' }, { id: 'b', template: 'treehouse', at: 'garden', mine: false, title: '秘密树屋' }, { id: 'c', template: 'mystery_parcel', at: 'cafe', mine: false, title: '没有地址的邮包' }]);
+town.look((q.get('at') as LocationId) ?? 'town', q.get('w') ? Number(q.get('w')) : undefined, true); town.begin(); (window as any).town = town; (window as any).ready = true;

@@ -1,0 +1,43 @@
+# npm run test:neon：真实 Neon development 分支，临时 schema，2026-12-25
+
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > declares every tool of the contract, one by one, with its schemas, hints and view 464ms
+✓ tests/identity.test.ts > who may do what > A09 nobody can read or steer another person’s character, and refusals do not reveal it exists 16955ms
+✓ tests/identity.test.ts > who may do what > without a private channel, creating a guest explains where to go instead of inventing an identity 3ms
+✓ tests/identity.test.ts > who may do what > short-lived guest tokens work, expire and die with the guest 9036ms
+✓ tests/identity.test.ts > who may do what > A10 claiming needs both the account and the guest’s one-time code, moves everything once, and closes the guest door 12437ms
+✓ tests/concurrency.test.ts > concurrency > A04 twenty people reach for the last seat; exactly one sits down 39752ms
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > A05 agents A and B, two separate connections, play the whole invitation loop 48901ms
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > the scheduler finishes walks by itself while agents only watch 18116ms
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > without a private channel an agent can look and read invitations, and is sent to the web to play 2257ms
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > no secret ever appears in anything a model could read 9039ms
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > bad tokens get a standard challenge; a stranger host is refused; unknown tools are protocol errors 814ms
+✓ tests/mcp.test.ts > accounts over OAuth > A10 a guest plays on the web, signs in, keeps the character, and an agent with their account continues it elsewhere 19798ms
+✓ tests/mcp.test.ts > accounts over OAuth > least privilege: a read-only token cannot write, and OAuth-only tools ask for sign-in properly 5287ms
+✓ tests/identity.test.ts > who may do what > an abandoned guest is removed after seven days, with their name gone from other diaries 69732ms
+✓ tests/mcp.test.ts > accounts over OAuth > sign-in cannot be bent: open redirects, foreign callbacks, replays and cross-site writes all fail 2553ms
+✓ tests/mcp.test.ts > accounts over OAuth > nothing was logged as an error along the way 2ms
+✓ tests/identity.test.ts > who may do what > names and messages are checked; unknown fields and wrong types never reach the game 4590ms
+✓ tests/story.test.ts > the core loop: one friend starts, another changes the ending > A05 A invites, B joins from the link without an account, and B’s choice decides the outcome 58244ms
+✓ tests/identity.test.ts > who may do what > writes are rate limited per person 81546ms
+✓ tests/domain.test.ts > story rules > A02 every combination of core choices reaches the outcome documented in docs/02 298ms
+✓ tests/domain.test.ts > story rules > in every story each person can change the outcome, whatever the other one did or can still do 4ms
+✓ tests/domain.test.ts > story rules > a missing choice uses the documented fallback; nobody choosing ends without an outcome 10ms
+✓ tests/domain.test.ts > story rules > the ending’s colour comes from the people who chose, with a stable tie-break 6ms
+✓ tests/domain.test.ts > map and time > walks the shortest road and stops at the last place truly reached 10ms
+✓ tests/domain.test.ts > map and time > energy recovers by itself to a floor, never past it, and keeps the remainder 1ms
+✓ tests/domain.test.ts > behaviour > same mind and moment give the same decision; temperaments drift to different places 267ms
+✓ tests/domain.test.ts > behaviour > autopilot respects its limits and leaves big decisions to its person until the last moment 63ms
+✓ tests/domain.test.ts > words, in both languages > every clue, hook, ending, diary line and scene exists and leaves no placeholder behind 338ms
+✓ tests/concurrency.test.ts > concurrency > two people decide at the same instant; the story resolves once and is recorded once 173334ms
+✓ tests/story.test.ts > the core loop: one friend starts, another changes the ending > a finished story stays playable: a late friend takes the other road through an honest echo 33437ms
+✓ tests/concurrency.test.ts > concurrency > the same request sent ten times at once acts once; a reused key with new content is refused 9819ms
+✓ tests/concurrency.test.ts > concurrency > a double-tapped “create” makes one character 4100ms
+✓ tests/story.test.ts > the core loop: one friend starts, another changes the ending > a townsperson can fill the seat, is labelled as an NPC, and decides alone 22406ms
+✓ tests/story.test.ts > the core loop: one friend starts, another changes the ending > story cards show only consented names, and each person can take theirs back 34306ms
+✓ tests/story.test.ts > the core loop: one friend starts, another changes the ending > a revoked invitation is refused and the seat reopens to the room 21941ms
+✓ tests/concurrency.test.ts > concurrency > A06 a hundred take-overs race the scheduler; nothing acts after control returns 159251ms
+✓ tests/concurrency.test.ts > concurrency > many workers share the queue without doing any job twice 47833ms
+Test Files  5 passed (5)
+Tests  37 passed (37)
+Start at  14:08:01
+Duration  442.35s (tests 99%, import 1%)

@@ -1,0 +1,37 @@
+import { signal } from '@preact/signals';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { initLocale, locale, pack, say } from '../i18n.ts';
+import type { Door } from '../api-app.ts';
+import { mountStage } from '../stage.ts';
+import * as S from '../store.ts';
+import { Face, Icon, stage, useTick } from './bits.tsx';
+import { Ending, Invited, Landing, LinkCard, MarkCard, ShareCard, StoryCard, Stranger } from './story.tsx';
+import { Auto, Away, Book, Idle, MeCard, PersonCard, Place, Save } from './town.tsx';
+
+/** Set only inside an AI client. */
+export const door = signal<Door | null>(null);
+function Dial() { useTick(5000); const h = S.hour(), part = h < 5 || h >= 20.5 ? 'night' : h < 7.5 ? 'dawn' : h < 17.5 ? 'day' : 'dusk'; return <span class="dial" title={say(part)}><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12.500" /><g transform={`rotate(${(h - 12) * 15} 15 15)`}><circle class="sun" cx="15" cy="7" r="3.400" /><path class="moon" d="M17 24.800a3.300 3.300 0 1 1-1.700-5.100 2.800 2.800 0 0 0 1.700 5.100z" /></g><path class="hill" d="M3.300 19c4-3.500 8-3.500 12-1.400 4 1.900 7.500 1.700 11.400.3a12.500 12.500 0 0 1-23.400 1.100z" /></svg><span>{say(part)}</span></span>; }
+async function setLanguage() { const l = locale.value === 'zh' ? 'en' : 'zh'; if (S.api.kind === 'web') document.cookie = `pw_lang=${l};path=/;max-age=31536000;samesite=lax`; S.api.locale = l; initLocale(l); if (S.self.value) await S.sync().catch(() => {}); else await S.boot(S.api); S.reroll(); }
+const LangLink = () => <button type="button" class="btn text" onClick={() => void setLanguage()} lang={locale.value === 'zh' ? 'en' : 'zh'}>{say('language')}</button>;
+function Top() {
+  const c = S.self.value, town = S.phase.value === 'town', on = S.autopilot.value;
+  return <header><div class="wordmark"><Icon n="lamp" size={26} /><b>{pack().town}</b><Dial /></div><nav>{door.value?.canGrow ? <button type="button" class="round" aria-label={say('bigger')} onClick={() => void door.value!.grow().then(() => { door.value = { ...door.value! }; })}><Icon n="big" /></button> : null}{town && c ? <><button type="button" class="round" aria-label={say('town_view')} aria-pressed={S.wideView.value} onClick={() => { if (S.wideView.value) S.moments.look('me'); else { S.wideView.value = true; S.panel.value = { k: 'idle' }; } }}><Icon n="map" /></button><button type="button" class="round" aria-label={say('book')} onClick={() => { S.panel.value = { k: 'book', tab: 'diary' }; }}><Icon n="book" /></button><button type="button" class={`self ${on ? 'auto' : ''}`} onClick={() => { S.panel.value = { k: on ? 'auto' : 'me' }; S.moments.look('me'); }} aria-label={`${c.nickname}, ${say(on ? 'auto_on' : 'auto_off')}`}><Face p={c} size={44} /><span><b>{c.nickname}</b><small>{say(on ? 'auto_on' : 'auto_off')}</small></span></button></> : <button type="button" class="lang" onClick={() => void setLanguage()} lang={locale.value === 'zh' ? 'en' : 'zh'}>{say('language')}</button>}</nav></header>;
+}
+function Inside() {
+  const p = S.panel.value; switch (S.phase.value) { case 'landing': return <Landing recover={door.value && S.features.value.login && door.value.app.getHostCapabilities()?.serverTools ? () => S.doing(() => door.value!.connectAccount()).then(() => S.boot(S.api)) : undefined} />; case 'invite': return <Invited />; case 'card': return <Stranger />; case 'town': break; default: return null; }
+  switch (p.k) { case 'idle': return <Idle />; case 'place': return <Place id={p.id} />; case 'person': return <PersonCard id={p.id} key={p.id} />; case 'story': return <StoryCard id={p.id} />; case 'mark': return <MarkCard id={p.id} />; case 'ending': return <Ending id={p.id} />; case 'share': return <ShareCard id={p.id} />; case 'link': return <LinkCard id={p.id} />; case 'book': return <Book tab={p.tab} />; case 'me': return <MeCard Lang={LangLink} />; case 'auto': return <Auto />; case 'save': return <Save />; case 'away': return <Away lines={p.lines} />; case 'hidden': return null; }
+}
+export function App({ calmFrame }: { calmFrame?: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null), layer = useRef<HTMLDivElement>(null), card = useRef<HTMLElement>(null), [failed, setFailed] = useState(false); const p = S.panel.value, ph = S.phase.value, quiet = ph === 'town' && p.k === 'idle', id = 'id' in p ? p.id : '';
+  /** Words first: the card is readable and usable while the town is still being built behind it. */
+  const started = useRef(false); useEffect(() => { if (started.current || ph === 'loading') return; started.current = true; requestAnimationFrame(() => setTimeout(() => { mountStage(canvas.current!, layer.current!).then((t) => { stage.value = t; }, (e) => { console.error(e); setFailed(true); }); }, 30)); }, [ph]);
+  /** Keep the subject centred in the part of the scene the card leaves free. */
+  useLayoutEffect(() => { const el = card.current, t = stage.value; if (!t) return; const fit = () => { const b = canvas.current!.getBoundingClientRect(), r = el?.getBoundingClientRect(); if (!r || !r.height) { t.inset({ t: 56 }); return; } if (r.width < b.width * 0.62) t.inset({ l: r.left - b.left < b.width / 3 && r.height > b.height * 0.45 ? r.right - b.left : 0, t: 56 }); else t.inset({ b: Math.min(b.height * 0.68, b.bottom - r.top), t: 56 }); }; fit(); if (!el) return; const o = new ResizeObserver(fit); o.observe(el); return () => o.disconnect(); }, [stage.value, ph, p.k, id]);
+  useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && S.phase.value === 'town' && S.panel.value.k !== 'hidden') S.panel.value = { k: 'idle' }; }; addEventListener('keydown', esc); return () => removeEventListener('keydown', esc); }, []);
+  const show = ph !== 'loading' && ph !== 'offline' && !(ph === 'town' && p.k === 'hidden');
+  return <div class={`world ${S.cinema.value ? 'cinema' : ''} ${calmFrame ? 'framed' : ''}`}>
+    <Top />{ph === 'loading' ? <div class="center waiting"><span class="glow" /><p>{say('loading')}</p></div> : ph === 'offline' ? <div class="center"><p>{say('offline')}</p><button type="button" class="btn main" onClick={() => { S.phase.value = 'loading'; void S.boot(S.api); }}>{say('retry')}</button></div> : null}
+    {show ? <main ref={card} class={`card ${quiet ? 'quiet-card' : ''} ${ph === 'town' ? p.k : ph}`} key={`${ph}:${ph === 'town' ? p.k : ''}:${id}`}><i class="tape" aria-hidden="true" />{ph === 'town' && !quiet ? <button type="button" class="close" aria-label={say('close')} onClick={() => { S.panel.value = { k: 'idle' }; S.moments.look('me'); }}><Icon n="close" size={20} /></button> : null}<div class="inner"><Inside />{door.value?.blocked && !S.self.value ? <p class="notice">{say('no_door')} <button type="button" class="btn text" onClick={() => S.api.open(S.api.origin)}>{say('on_web')}</button></p> : null}</div></main> : null}
+    <div class={`stage ${stage.value ? 'lit' : ''}`}><div class="sketch" aria-hidden="true" /><canvas ref={canvas} aria-hidden="true" /><div class="lens" aria-hidden="true" /><div class="tags" ref={layer} />{failed ? <p class="flat">{pack().tagline}</p> : null}</div>
+    <div class="toast" role="status">{S.toast.value ? <p key={S.toast.value.id}>{S.toast.value.text}</p> : S.lost.value ? <p>{say('reconnecting')}</p> : null}</div><div class="sr" role="log" aria-label={say('heard')} aria-live="off">{S.heard.value.map((l, i) => <p key={i}>{l}</p>)}</div></div>;
+}
