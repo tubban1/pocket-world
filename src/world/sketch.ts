@@ -43,8 +43,8 @@ export function sketch(form: Form | ObjectForm, els: Element[], seed: number): P
     ],
     strider: () => [
       { shape: of(['drop', 'orb', 'shell']), size: 1.15, stretch: n(1, 1.45), tilt: n(8, 30), tint: 0 },
-      { shape: 'horn', on: 0, count: i(2, 3), along: true, at: 0.12, turn: 118, tilt: -12, size: n(1.7, 2.3), stretch: 5, curl: -0.65, tint: 1 },
-      { shape: 'horn', on: 0, count: i(2, 3), along: true, at: 0.12, turn: -118, tilt: -12, size: n(1.7, 2.3), stretch: 5, curl: -0.65, tint: 1 },
+      { shape: 'horn', on: 0, count: i(2, 3), along: true, at: 0.12, turn: 98, tilt: -6, size: n(1.7, 2.3), stretch: 5, curl: -0.42, tint: 1 },
+      { shape: 'horn', on: 0, count: i(2, 3), along: true, at: 0.12, turn: -98, tilt: -6, size: n(1.7, 2.3), stretch: 5, curl: -0.42, tint: 1 },
       { shape: 'orb', on: 0, at: 0.98, tilt: 74, size: 0.62, stretch: 1.05, tint: 0 },
       { shape: 'eye', on: 3, count: 2, at: 0.6, turn: 90, tilt: 25, size: 0.3, tint: 2, glow: 0.9 },
       { shape: second, on: 0, count: i(4, 7), at: 0.72, tilt: 48, size: n(0.75, 1.15), stretch: 1.7, curl: 0.3, tint: 1, glow: 0.2 },
@@ -109,8 +109,8 @@ export function sketch(form: Form | ObjectForm, els: Element[], seed: number): P
     crawler: () => [
       { shape: 'trunk', size: 1.5, stretch: n(2, 2.7), curl: n(0.15, 0.4), tilt: 8, tint: 0 },
       { shape: of(['petal', 'shell', 'leaf', 'shard']), on: 0, count: i(7, 9), along: true, at: 0.05, turn: 0, tilt: 28, size: 1.05, stretch: 1.1, tint: 1, glow: 0.12 },
-      { shape: 'horn', on: 0, count: i(5, 7), along: true, at: 0.08, turn: 112, tilt: -8, size: 1.15, stretch: 4, curl: -0.6, tint: 0 },
-      { shape: 'horn', on: 0, count: i(5, 7), along: true, at: 0.08, turn: -112, tilt: -8, size: 1.15, stretch: 4, curl: -0.6, tint: 0 },
+      { shape: 'horn', on: 0, count: i(5, 7), along: true, at: 0.08, turn: 82, tilt: -8, size: 1.15, stretch: 4, curl: -0.6, tint: 0 },
+      { shape: 'horn', on: 0, count: i(5, 7), along: true, at: 0.08, turn: -82, tilt: -8, size: 1.15, stretch: 4, curl: -0.6, tint: 0 },
       { shape: 'orb', on: 0, at: 1, tilt: 88, size: 0.85, tint: 1 },
       { shape: 'eye', on: 4, count: i(2, 4), at: 0.65, turn: 60, tilt: 30, size: 0.28, tint: 2, glow: 0.9 },
       { shape: of(['horn', 'frond', 'spire']), on: 4, count: 2, at: 0.75, turn: 80, tilt: 55, size: 0.95, stretch: 2.8, curl: 0.45, tint: 2, glow: 0.3 },
@@ -124,8 +124,8 @@ export function sketch(form: Form | ObjectForm, els: Element[], seed: number): P
     ],
     arch: () => [
       { shape: 'trunk', size: 1.5, stretch: 5, curl: 1, tilt: 80, tint: 0 },
-      { shape: second, on: 0, count: i(8, 12), along: true, at: 0.1, turn: 0, tilt: 20, size: 0.5, stretch: 1.4, tint: 1, glow: 0.15 },
-      { shape: 'lantern', on: 0, count: i(3, 5), along: true, at: 0.35, turn: 180, tilt: -10, size: 0.32, tint: 2, glow: 1 },
+      { shape: second, on: 0, count: i(8, 12), along: true, at: 0.1, turn: 180, tilt: 20, size: 0.5, stretch: 1.4, tint: 1, glow: 0.15 },
+      { shape: 'lantern', on: 0, count: i(3, 5), along: true, at: 0.35, turn: 0, tilt: -10, size: 0.32, tint: 2, glow: 1 },
     ],
     bell: () => [
       { shape: 'trunk', size: 0.8, stretch: 5, curl: 0.55, tint: 0 },
