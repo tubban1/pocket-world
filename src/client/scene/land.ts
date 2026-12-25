@@ -25,9 +25,16 @@ export function height(x: number, z: number) {
 }
 
 const W = { x0: -18, z0: -14, w: 37, h: 31 };
+/**
+ * Smaller copies for distant ground, made here instead of by the driver. With a GPU-backed canvas 5 of 85 uploads
+ * came back with black copies (Edge, Intel UHD), so the far half of the town, or all of it in a small frame, turned black.
+ */
+function shrink(from: HTMLCanvasElement) {
+  const all = [from]; for (let s = from; s.width > 1 || s.height > 1; ) { const d = document.createElement('canvas'); d.width = Math.max(1, s.width >> 1); d.height = Math.max(1, s.height >> 1); d.getContext('2d', { willReadFrequently: true })!.drawImage(s, 0, 0, d.width, d.height); all.push(d); s = d; } return all;
+}
 /** The ground is one painting: washes, brush strokes, worn paths and hand-laid cobbles. */
 function paint(size: number) {
-  const cv = document.createElement('canvas'); cv.width = size; cv.height = Math.round(size * W.h / W.w); const c = cv.getContext('2d')!, k = size / W.w, f = rng(20261225);
+  const cv = document.createElement('canvas'); cv.width = size; cv.height = Math.round(size * W.h / W.w); const c = cv.getContext('2d', { willReadFrequently: true })!, k = size / W.w, f = rng(20261225);
   c.setTransform(k, 0, 0, k, -W.x0 * k, -W.z0 * k); c.fillStyle = '#aec28c'; c.fillRect(W.x0, W.z0, W.w, W.h);
   const wash = (x: number, z: number, r: number, color: string, a: number) => { const g = c.createRadialGradient(x, z, 0, x, z, r), q = col(color); const s = `${q.r * 0}`; void s; const h = `#${q.getHexString()}`; g.addColorStop(0, h + Math.round(a * 255).toString(16).padStart(2, '0')); g.addColorStop(1, h + '00'); c.fillStyle = g; c.fillRect(x - r, z - r, r * 2, r * 2); };
   for (let i = 0; i < 260; i++) wash(W.x0 + f() * W.w, W.z0 + f() * W.h, 1 + f() * 3, ['#c3d09a', '#98b27e', '#b9c987', '#9dba93', '#cfd4a0'][(f() * 5) | 0], 0.35);
@@ -50,7 +57,7 @@ function paint(size: number) {
   // Café terrace: planks laid slightly out of true.
   c.save(); c.translate(PLACE.cafe.x + 0.15, PLACE.cafe.z); c.rotate(-0.12); c.fillStyle = '#a77f57'; c.beginPath(); c.roundRect(-2.95, -1.55, 5.9, 3.0, 0.2); c.fill(); for (let i = 0; i < 15; i++) { c.fillStyle = mix('#d5ab7a', '#c0946a', f()); c.beginPath(); c.roundRect(-2.85 + i * 0.383, -1.47 + f() * 0.05, 0.35, 2.82, 0.05); c.fill(); } c.restore();
   for (let i = 0; i < 900; i++) { const x = W.x0 + f() * W.w, z = W.z0 + f() * W.h; if (each.some((r) => r.getPoints(14).some((p) => Math.hypot(p.x - x, p.z - z) < 1)) || Math.hypot(x, z) < 4.3) continue; c.fillStyle = ['#f6e7b4', '#e9b7a0', '#ffffff', '#d9b6cf', '#f2c879'][(f() * 5) | 0]; c.beginPath(); c.arc(x, z, 0.035 + f() * 0.03, 0, 7); c.fill(); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; return t;
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = false; t.mipmaps = shrink(cv); return t;
 }
 export function buildLand(size = 2048) {
   const g = new THREE.Group(), rings = 64, seg = 176, pos: number[] = [], uv: number[] = [], idx: number[] = [];

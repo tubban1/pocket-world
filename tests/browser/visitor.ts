@@ -21,3 +21,9 @@ export const act = (p: Page, name: string | RegExp) => p.getByRole('button', { n
 export const light = (p: Page, hour: number) => p.waitForSelector('.stage.lit', { state: 'attached', timeout: 25_000 }).then(() => p.evaluate(`window.__town.time(${hour}, true); window.__town.time = () => {}`));
 afterEach(async () => { await Promise.all(open.splice(0).map((c) => c.close().catch(() => {}))); const t = trouble.splice(0); if (t.length) throw new Error(`Unexpected errors in the page:\n${t.join('\n')}`); });
 afterAll(async () => { await browser?.close(); browser = null; });
+/** Middle brightness (0–255) of forty points spread over the turf, wherever the scene itself is what you see. Decoded on a blank page. */
+export const turf = async (p: Page): Promise<number> => {
+  const at = await p.evaluate(`(() => { const t = window.__town, r = document.querySelector('.stage canvas').getBoundingClientRect(), out = []; for (let x = -10; x <= 10; x += 2.9) for (let z = -6; z <= 9; z += 2.9) { const s = t.project([x, 0.2, z]), a = [s.x + r.left, s.y + r.top]; if (document.elementFromPoint(...a)?.closest('.stage')) out.push(a); } return out; })()`) as [number, number][];
+  const src = (await p.screenshot()).toString('base64'), q = await p.context().newPage(); if (at.length < 8) throw new Error(`only ${at.length} points of the town are visible`);
+  try { return await q.evaluate(`new Promise((ok) => { const i = new Image(), at = ${JSON.stringify(at)}; i.onload = () => { const c = document.createElement('canvas'), k = i.width / ${p.viewportSize()!.width}; c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); const all = at.map(([a, b]) => Math.max(...x.getImageData(Math.round(a * k), Math.round(b * k), 1, 1).data.slice(0, 3))).sort((a, b) => a - b); ok(all[all.length >> 1]); }; i.src = 'data:image/png;base64,${src}'; })`); } finally { await q.close(); }
+};
