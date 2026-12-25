@@ -91,6 +91,10 @@ describe('G4 sharing', () => {
   test('visitors see a planet but not its owner’s plans, stock-taking or mail', async () => { const p = await c.join({ goal: 'secret goal' }), s = await c.join(), v = await s.ok('observe_world', { world_id: p.id }); expect(v.owner).toBe(false); expect(v.planet.goal).toBeUndefined(); expect(v.planet.energy).toBeUndefined(); expect(v.inbox).toBeUndefined(); expect(v.history).toBeUndefined(); expect(JSON.stringify(v)).not.toContain('secret goal'); });
 });
 
+test('when nobody can come along, the answer says why and for how long', async () => {
+  const [a, b] = await pair(), bare = await a.call('collaborate', { target_world_id: b.id, proposal: '' }); expect(bare.error).toMatchObject({ code: 'CONFLICT', reason: 'nobody_free' });
+  const la = await a.born(); await b.born(); await a.ok('create_egg_gift', { entity_id: la.entity_id }); const tired = await a.call('collaborate', { target_world_id: b.id, proposal: '' }); expect(tired.error).toMatchObject({ reason: 'resting', retryable: true }); expect(tired.error.message).toMatch(/\d+ more min/);
+});
 test('five independent pairs each finish a trade, a collision, a duel and an egg', async () => {
   const done = await Promise.all(Array.from({ length: 5 }, async () => {
     const [a, b] = await pair(), la = await a.born(); await b.born(); await c.give(a, ['seed']); await c.give(b, ['moon']); const [ua, ub] = [await units(a), await units(b)];

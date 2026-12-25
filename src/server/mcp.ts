@@ -28,6 +28,7 @@ function summary(tool: string, e: Envelope): string {
     return `${d.kind}. ${extra}`.trim();
   }
   const p = x?.planet; if (p) return `${p.name} · ${p.biome_name} · ${p.entities.length} lives · ${p.energy ? `energy ${p.energy.now}/${p.energy.max} · ` : ''}${p.events.filter((v: any) => v.status === 'open').map((v: any) => v.title).join(' / ') || 'calm sky'}`;
+  if (tool === 'open_world') return x.next_actions[0].why;
   if (x?.events) return x.events.map((v: any) => v.text).join(' ') || '—';
   return tool === 'preview_gift' ? `An egg laid by ${x.parent.name} on ${x.from.name}: ${x.status}.` : 'Done.';
 }

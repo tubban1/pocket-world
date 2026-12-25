@@ -28,6 +28,7 @@ const REASONS = {
   words: ['INVALID_INTENT', '这段话不能这样写：请不要包含链接、联系方式或伤人的词。', 'Please leave out links, contact details and hurtful words.'],
   wish_true: ['INVALID_INTENT', '这个心愿现在就已经成真了，换一个还没发生的。', 'That wish is already true. Ask for something that has not happened.'],
   sky_full: ['CONFLICT', '天上已经有 {n} 件事在发生。', 'The sky already holds {n} events.'],
+  nobody_free: ['CONFLICT', '这里现在没有醒着的生命可以参加，先创造一个。', 'No creature here is awake to take part yet. Create one first.'],
   resting: ['CONFLICT', '它刚产过卵，还要休息 {m} 分钟。', 'It laid an egg recently and rests for {m} more min.'],
   eggs_full: ['CONFLICT', '同时最多送出 {n} 枚卵。收回一枚，或等人孵化。', '{n} eggs at a time. Take one back, or wait for one to hatch.'],
   object_egg: ['INVALID_INTENT', '只有生命能产卵。', 'Only living things lay eggs.'],

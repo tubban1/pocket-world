@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { token } from '../src/core/secrets.ts';
 import { insertWorld, blankWorld, newId } from '../src/game/store.ts';
@@ -34,7 +35,7 @@ describe('G1 receipts and concurrency', () => {
   test('twenty different requests against one version: one lands, the rest are told what is current', async () => {
     const p = await c.join(), v = await p.look(), rs = await Promise.all(Array.from({ length: 20 }, (_, k) => p.call('discover_resources', { expected_version: v.world_version, control_epoch: v.control_epoch, region_id: v.regions[k % 5].region_id })));
     expect(rs.filter((r) => r.status === 'ok')).toHaveLength(1); for (const r of rs) if (r.status === 'error') { refused(r, 'CONFLICT', 'stale'); expect(r.error.world_version).toBe(v.world_version + 1); }
-    const w = (await c.world(p.id))!; expect(w.p.units).toHaveLength(4); expect(w.p.energy).toBe(9);
+    const w = (await c.world(p.id))!, got = rs.find((r) => r.status === 'ok')!.delta.found.length; /* one search in twelve turns up two */ expect(w.p.units).toHaveLength(3 + got); expect(w.p.energy).toBe(9);
   });
   test('the same seed and the same moves give the same planet in another database row', async () => {
     const play = async (seed: string, id: string) => {
@@ -87,6 +88,21 @@ test('two connections are enough for a crowd: nothing holds one while waiting fo
     const all = await Promise.all(ps.flatMap((p, i) => [p.call('observe_world'), p.born(), p.call('play_challenge', { challenge_id: 'today' }), p.call('collaborate', { target_world_id: ps[(i + 1) % 6].id, proposal: 'something that sings' }), p.call('challenge_agent', { target_world_id: ps[(i + 2) % 6].id, challenge_id: 'today' }), p.call('find_neighbours'), small.run()])); expect(all.filter((r: any) => r?.error?.reason === 'internal')).toEqual([]);
     const egg = await ps[0].ok('create_egg_gift', { entity_id: (await ps[0].look()).entities[0].entity_id }).catch(() => null); if (egg) await Promise.all(ps.slice(1).map((p) => p.call('claim_egg', { gift_id: egg.gift_id }))); await Promise.all(ps.map((p) => small.join({ invite_id: egg?.gift_id }).then(() => p.look()))); expect(small.errors).toEqual([]);
   } finally { await small.close(); }
+}, 120_000);
+
+test('a database connection cut in the middle of a move starts the move over, and it counts once', async () => {
+  const p = await c.join(); let cuts = 0; const n = await c.db.tx(async (q) => {
+    await q('INSERT INTO pw.rate_counters (key, window_start) VALUES ($1, to_timestamp(0)) ON CONFLICT (key, window_start) DO UPDATE SET n = rate_counters.n + 1', ['cut']); const [{ pid }] = await q('SELECT pg_backend_pid() AS pid');
+    if (cuts < 2) { cuts++; await c.db.q('SELECT pg_terminate_backend($1)', [pid]); await new Promise((ok) => setTimeout(ok, 50)); } return (await q('SELECT n FROM pw.rate_counters WHERE key=$1', ['cut']))[0].n;
+  }); expect([cuts, n]).toEqual([2, 1]); expect((await c.db.q('SELECT n FROM pw.rate_counters WHERE key=$1', ['cut']))[0].n).toBe(1);
+});
+test('connections keep being cut while four planets explore: with the same key repeated, every move counts exactly once', async () => {
+  const s = await cosmos(), broken = { status: 'error', error: { reason: 'internal' } } as any; try {
+    const ps = await Promise.all(Array.from({ length: 4 }, () => s.join())), ask = (p: any, tool: string, i?: any) => p.call(tool, i).catch(() => broken); let busy = true, cuts = 0; // a web server would answer 500, and the client asks again
+    const knife = (async () => { while (busy) { cuts += (await s.db.q("SELECT pg_terminate_backend(pid) AS ok FROM pg_stat_activity WHERE pid <> pg_backend_pid() AND datname = current_database() AND query LIKE '%' || $1 || '%'", [s.schema]).catch(() => [])).length; await new Promise((ok) => setTimeout(ok, 60)); } })();
+    const done = await Promise.all(ps.map(async (p) => { let n = 0, got = 0; for (let k = 0; k < 4; k++) { const key = randomUUID(); for (let i = 0; i < 30; i++) { const v = (await ask(p, 'observe_world')).data?.planet; if (!v) continue; const r = await ask(p, 'discover_resources', { region_id: v.regions[k % v.regions.length].region_id, idempotency_key: key, expected_version: v.world_version, control_epoch: v.control_epoch }); if (r.status === 'ok') { n++; got += r.delta.found.length; break; } expect(['internal', 'stale']).toContain(r.error.reason); } } return { n, got }; })); busy = false; await knife; await new Promise((ok) => setTimeout(ok, 300));
+    expect(cuts).toBeGreaterThan(3); expect(done.map((d) => d.n)).toEqual([4, 4, 4, 4]); for (const [k, p] of ps.entries()) { const v = await p.look(); expect(v.resources).toHaveLength(3 + done[k].got); expect(v.energy.now).toBe(6); const [h] = await s.db.q("SELECT count(*)::int AS n, max(seq)::int AS top, count(*) FILTER (WHERE kind='found')::int AS found FROM pw.chronicle WHERE planet_id=$1", [p.id]); expect(h.n).toBe(h.top); expect(h.found).toBe(4); }
+  } finally { await s.close(); }
 }, 120_000);
 
 describe('what an agent is told', () => {

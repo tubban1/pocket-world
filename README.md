@@ -35,7 +35,7 @@ npm run dev
 | `npm test` | 规则（不需要数据库）、整个游戏（本地 PostgreSQL 18）、v0.3 回归 |
 | `npm run test:browser` | 真实 Edge：第一次来访、送卵、分享、挑战、Agent 接管、断线、无障碍、MCP App |
 | `npm run test:neon` | 游戏套件跑在真实 Neon 上，每个文件用一个临时 schema，结束即删 |
-| `npm run evidence:planets` / `evidence:pairs` / `evidence:unattended` | 重新生成 48 颗星球图集、五对 Agent、无人值守的记录 |
+| `npm run evidence:planets` / `evidence:speed` / `evidence:pairs` / `evidence:unattended` | 重新生成 48 颗星球图集、速度与诞生连拍、五对 Agent、无人值守的记录 |
 | `npm run growth` | 只读地统计激活、二次创造、送卵、回访和 K，内置星球与测试不计入 |
 | `npm run typecheck` / `npm run check` / `npm run contract` | 类型检查 / 契约与文档一致性 / 由源头重新生成工具契约 |
 

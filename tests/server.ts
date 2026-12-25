@@ -24,7 +24,7 @@ export async function liveServer(o: { worker?: boolean; login?: boolean } = {}) 
   const port = await freePort(), idpPort = await freePort(), base = `http://localhost:${port}`, issuer = `http://localhost:${idpPort}`;
   const idp = o.login === false ? null : serve({ port: idpPort, hostname: '127.0.0.1', fetch: (await devIdp(issuer, 'pocket-dev')).fetch });
   const cfg = readConfig({ DATABASE_URL: url, DB_SCHEMA: schema, APP_BASE_URL: base, SESSION_SECRET: 's'.repeat(40), PORT: String(port), CRON_SECRET: 'cron-test-secret', ...(idp ? { OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'pocket-dev' } : {}) } as any);
-  const logs: any[] = [], s = openService(cfg, { pool: 12, log: (e) => logs.push(e) }), run = start(cfg, s, { worker: o.worker });
+  const logs: any[] = [], s = openService(cfg, { pool: 12, waitMs: 50_000, log: (e) => logs.push(e) }), run = start(cfg, s, { worker: o.worker });
   return { base, port, s, cfg, logs, db: s.app.db, close: async () => {
     idp?.close(); (idp as any)?.closeAllConnections?.(); await run.close(); // the scheduler first: it still holds locks in the schema
     const db = openDb(url, schema, 1); await db.q(`DROP SCHEMA ${schema} CASCADE`); await db.end();

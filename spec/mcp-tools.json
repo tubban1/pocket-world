@@ -6160,7 +6160,7 @@
   {
    "name": "open_world",
    "title": "Show the planet",
-   "description": "Show the living planet to your person inside the conversation. You get the planet and your next moves; observe_world has the rest.",
+   "description": "Show the living planet to your person inside the conversation. Works before anyone has a planet: they can start one in the view. You get the planet and your next moves; observe_world has the rest.",
    "inputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -6273,819 +6273,826 @@
       ],
       "properties": {
        "planet": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-         "world_id",
-         "kind",
-         "name",
-         "biome",
-         "climate",
-         "regions",
-         "entities",
-         "events",
-         "resources"
-        ],
-        "properties": {
-         "world_id": {
-          "type": "string",
-          "format": "uuid"
-         },
-         "kind": {
-          "type": "string",
-          "enum": [
-           "home",
-           "arena"
-          ]
-         },
-         "name": {
-          "type": "string",
-          "maxLength": 40
-         },
-         "biome": {
-          "type": "string",
-          "enum": [
-           "ocean",
-           "crystal",
-           "volcanic",
-           "garden"
-          ]
-         },
-         "biome_name": {
-          "type": "string",
-          "maxLength": 40
-         },
-         "look": {
-          "type": "integer",
-          "minimum": 0
-         },
-         "house": {
-          "type": "boolean"
-         },
-         "open": {
-          "type": "boolean"
-         },
-         "climate": {
+        "anyOf": [
+         {
           "type": "object",
           "additionalProperties": false,
+          "required": [
+           "world_id",
+           "kind",
+           "name",
+           "biome",
+           "climate",
+           "regions",
+           "entities",
+           "events",
+           "resources"
+          ],
           "properties": {
-           "heat": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-             "now",
-             "heading",
-             "name"
-            ],
-            "properties": {
-             "now": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-             },
-             "heading": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-             },
-             "name": {
-              "type": "string",
-              "maxLength": 12
-             }
-            }
+           "world_id": {
+            "type": "string",
+            "format": "uuid"
            },
-           "water": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-             "now",
-             "heading",
-             "name"
-            ],
-            "properties": {
-             "now": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-             },
-             "heading": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-             },
-             "name": {
-              "type": "string",
-              "maxLength": 12
-             }
-            }
+           "kind": {
+            "type": "string",
+            "enum": [
+             "home",
+             "arena"
+            ]
            },
-           "light": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-             "now",
-             "heading",
-             "name"
-            ],
-            "properties": {
-             "now": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-             },
-             "heading": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-             },
-             "name": {
-              "type": "string",
-              "maxLength": 12
-             }
-            }
+           "name": {
+            "type": "string",
+            "maxLength": 40
            },
-           "charge": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-             "now",
-             "heading",
-             "name"
-            ],
-            "properties": {
-             "now": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-             },
-             "heading": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-             },
-             "name": {
-              "type": "string",
-              "maxLength": 12
-             }
-            }
+           "biome": {
+            "type": "string",
+            "enum": [
+             "ocean",
+             "crystal",
+             "volcanic",
+             "garden"
+            ]
            },
-           "song": {
+           "biome_name": {
+            "type": "string",
+            "maxLength": 40
+           },
+           "look": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "house": {
+            "type": "boolean"
+           },
+           "open": {
+            "type": "boolean"
+           },
+           "climate": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-             "now",
-             "heading",
-             "name"
-            ],
             "properties": {
-             "now": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-             },
-             "heading": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-             },
-             "name": {
-              "type": "string",
-              "maxLength": 12
-             }
-            }
-           }
-          }
-         },
-         "regions": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "additionalProperties": false,
-           "required": [
-            "region_id",
-            "name",
-            "leans",
-            "lat",
-            "lon",
-            "lives"
-           ],
-           "properties": {
-            "region_id": {
-             "type": "string",
-             "maxLength": 24
-            },
-            "name": {
-             "type": "string",
-             "maxLength": 40
-            },
-            "leans": {
-             "type": "array",
-             "items": {
-              "type": "string",
-              "enum": [
-               "seed",
-               "tide",
-               "moon",
-               "wind",
-               "crystal",
-               "ember",
-               "bolt",
-               "echo"
-              ]
-             },
-             "maxItems": 3
-            },
-            "lat": {
-             "type": "number"
-            },
-            "lon": {
-             "type": "number"
-            },
-            "lives": {
-             "type": "integer",
-             "minimum": 0
-            }
-           }
-          }
-         },
-         "entities": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "additionalProperties": false,
-           "required": [
-            "entity_id",
-            "kind",
-            "name",
-            "story",
-            "form",
-            "skin",
-            "elements",
-            "powers",
-            "stage",
-            "stature",
-            "rarity",
-            "mutations",
-            "comfort",
-            "mood",
-            "region_id",
-            "status",
-            "origin",
-            "version"
-           ],
-           "properties": {
-            "entity_id": {
-             "type": "string",
-             "format": "uuid"
-            },
-            "kind": {
-             "type": "string",
-             "enum": [
-              "life",
-              "object"
-             ]
-            },
-            "name": {
-             "type": "string",
-             "maxLength": 40
-            },
-            "story": {
-             "type": "string",
-             "maxLength": 500
-            },
-            "form": {
-             "type": "string",
-             "maxLength": 16
-            },
-            "form_name": {
-             "type": "string",
-             "maxLength": 40
-            },
-            "skin": {
-             "type": "string",
-             "maxLength": 12
-            },
-            "elements": {
-             "type": "array",
-             "items": {
-              "type": "string",
-              "enum": [
-               "seed",
-               "tide",
-               "moon",
-               "wind",
-               "crystal",
-               "ember",
-               "bolt",
-               "echo"
-              ]
-             },
-             "maxItems": 3
-            },
-            "powers": {
-             "type": "array",
-             "items": {
+             "heat": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-               "id",
+               "now",
+               "heading",
                "name"
               ],
               "properties": {
-               "id": {
-                "type": "string",
-                "maxLength": 24
+               "now": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+               },
+               "heading": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
                },
                "name": {
                 "type": "string",
-                "maxLength": 60
-               },
-               "does": {
-                "type": "string",
-                "maxLength": 160
+                "maxLength": 12
                }
               }
              },
-             "maxItems": 3
-            },
-            "stage": {
-             "type": "integer",
-             "minimum": 1,
-             "maximum": 5
-            },
-            "stature": {
-             "type": "integer",
-             "minimum": 1,
-             "maximum": 5
-            },
-            "rarity": {
-             "type": "string",
-             "enum": [
-              "common",
-              "uncommon",
-              "rare",
-              "exceptional"
-             ]
-            },
-            "mutations": {
-             "type": "array",
-             "items": {
+             "water": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-               "id",
+               "now",
+               "heading",
                "name"
               ],
               "properties": {
-               "id": {
-                "type": "string",
-                "maxLength": 24
+               "now": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+               },
+               "heading": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
                },
                "name": {
                 "type": "string",
-                "maxLength": 60
-               },
-               "does": {
-                "type": "string",
-                "maxLength": 160
+                "maxLength": 12
                }
               }
              },
-             "maxItems": 6
-            },
-            "comfort": {
-             "type": "integer",
-             "minimum": 0,
-             "maximum": 100
-            },
-            "mood": {
-             "type": "string",
-             "enum": [
-              "thriving",
-              "content",
-              "restless",
-              "dormant"
-             ]
-            },
-            "likes": {
+             "light": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+               "now",
+               "heading",
+               "name"
+              ],
+              "properties": {
+               "now": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+               },
+               "heading": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+               },
+               "name": {
+                "type": "string",
+                "maxLength": 12
+               }
+              }
+             },
+             "charge": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+               "now",
+               "heading",
+               "name"
+              ],
+              "properties": {
+               "now": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+               },
+               "heading": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+               },
+               "name": {
+                "type": "string",
+                "maxLength": 12
+               }
+              }
+             },
+             "song": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+               "now",
+               "heading",
+               "name"
+              ],
+              "properties": {
+               "now": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+               },
+               "heading": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+               },
+               "name": {
+                "type": "string",
+                "maxLength": 12
+               }
+              }
+             }
+            }
+           },
+           "regions": {
+            "type": "array",
+            "items": {
              "type": "object",
              "additionalProperties": false,
+             "required": [
+              "region_id",
+              "name",
+              "leans",
+              "lat",
+              "lon",
+              "lives"
+             ],
              "properties": {
-              "heat": {
+              "region_id": {
+               "type": "string",
+               "maxLength": 24
+              },
+              "name": {
+               "type": "string",
+               "maxLength": 40
+              },
+              "leans": {
+               "type": "array",
+               "items": {
+                "type": "string",
+                "enum": [
+                 "seed",
+                 "tide",
+                 "moon",
+                 "wind",
+                 "crystal",
+                 "ember",
+                 "bolt",
+                 "echo"
+                ]
+               },
+               "maxItems": 3
+              },
+              "lat": {
                "type": "number"
               },
-              "water": {
+              "lon": {
                "type": "number"
               },
-              "light": {
-               "type": "number"
-              },
-              "charge": {
-               "type": "number"
-              },
-              "song": {
-               "type": "number"
+              "lives": {
+               "type": "integer",
+               "minimum": 0
               }
              }
-            },
-            "region_id": {
-             "type": "string",
-             "maxLength": 24
-            },
-            "spot": {
-             "type": "array",
-             "items": {
-              "type": "number"
-             },
-             "maxItems": 2,
-             "minItems": 2
-            },
-            "status": {
-             "type": "string",
-             "enum": [
-              "awake",
-              "dreaming"
-             ]
-            },
-            "origin": {
-             "type": "string",
-             "enum": [
-              "made",
-              "egg",
-              "visitor",
-              "twin"
-             ]
-            },
-            "parents": {
-             "type": "array",
-             "items": {
-              "type": "string",
-              "format": "uuid"
-             },
-             "maxItems": 2
-            },
-            "generation": {
-             "type": "integer",
-             "minimum": 1
-            },
-            "ripens_at": {
-             "anyOf": [
-              {
-               "type": "string",
-               "format": "date-time"
-              },
-              {
-               "type": "null"
-              }
-             ]
-            },
-            "can_lay_at": {
-             "anyOf": [
-              {
-               "type": "string",
-               "format": "date-time"
-              },
-              {
-               "type": "null"
-              }
-             ]
-            },
-            "born_at": {
-             "type": "string",
-             "format": "date-time"
-            },
-            "version": {
-             "type": "integer",
-             "minimum": 1
-            },
-            "genome": {
+            }
+           },
+           "entities": {
+            "type": "array",
+            "items": {
              "type": "object",
-             "description": "Geometry for a renderer. Only with detail `full`."
-            }
-           }
-          }
-         },
-         "marks": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "additionalProperties": false,
-           "required": [
-            "region_id",
-            "mark"
-           ],
-           "properties": {
-            "region_id": {
-             "type": "string",
-             "maxLength": 24
-            },
-            "mark": {
-             "type": "string",
-             "enum": [
-              "crater",
-              "glassfield",
-              "flowerbed",
-              "spring",
-              "totem",
-              "aurora"
-             ]
-            }
-           }
-          }
-         },
-         "events": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "additionalProperties": false,
-           "required": [
-            "event_id",
-            "status",
-            "author",
-            "cause",
-            "sky",
-            "region_id",
-            "title",
-            "story",
-            "wish",
-            "wish_text",
-            "reward",
-            "result",
-            "opened_at",
-            "deadline",
-            "closed_at"
-           ],
-           "properties": {
-            "event_id": {
-             "type": "string",
-             "format": "uuid"
-            },
-            "status": {
-             "type": "string",
-             "enum": [
-              "open",
-              "met",
-              "passed"
-             ]
-            },
-            "author": {
-             "type": "string",
-             "enum": [
-              "world",
-              "agent"
-             ]
-            },
-            "cause": {
-             "type": "string",
-             "maxLength": 120
-            },
-            "sky": {
-             "type": "string",
-             "enum": [
-              "storm",
-              "bloom",
-              "eclipse",
-              "starfall",
-              "tide",
-              "frost",
-              "heatwave",
-              "aurora",
-              "hush",
-              "chorus",
-              "comet",
-              "quake"
-             ]
-            },
-            "region_id": {
-             "type": "string",
-             "maxLength": 24
-            },
-            "title": {
-             "type": "string",
-             "maxLength": 80
-            },
-            "story": {
-             "type": "string",
-             "maxLength": 400
-            },
-            "wish": {
-             "type": "object"
-            },
-            "wish_text": {
-             "type": "string",
-             "maxLength": 200
-            },
-            "reward": {
-             "type": "array",
-             "items": {
-              "type": "string",
-              "maxLength": 40
-             }
-            },
-            "result": {
-             "type": "array",
-             "items": {
-              "type": "string",
-              "maxLength": 120
-             }
-            },
-            "opened_at": {
-             "type": "string",
-             "format": "date-time"
-            },
-            "deadline": {
-             "type": "string",
-             "format": "date-time"
-            },
-            "closed_at": {
-             "anyOf": [
-              {
+             "additionalProperties": false,
+             "required": [
+              "entity_id",
+              "kind",
+              "name",
+              "story",
+              "form",
+              "skin",
+              "elements",
+              "powers",
+              "stage",
+              "stature",
+              "rarity",
+              "mutations",
+              "comfort",
+              "mood",
+              "region_id",
+              "status",
+              "origin",
+              "version"
+             ],
+             "properties": {
+              "entity_id": {
+               "type": "string",
+               "format": "uuid"
+              },
+              "kind": {
+               "type": "string",
+               "enum": [
+                "life",
+                "object"
+               ]
+              },
+              "name": {
+               "type": "string",
+               "maxLength": 40
+              },
+              "story": {
+               "type": "string",
+               "maxLength": 500
+              },
+              "form": {
+               "type": "string",
+               "maxLength": 16
+              },
+              "form_name": {
+               "type": "string",
+               "maxLength": 40
+              },
+              "skin": {
+               "type": "string",
+               "maxLength": 12
+              },
+              "elements": {
+               "type": "array",
+               "items": {
+                "type": "string",
+                "enum": [
+                 "seed",
+                 "tide",
+                 "moon",
+                 "wind",
+                 "crystal",
+                 "ember",
+                 "bolt",
+                 "echo"
+                ]
+               },
+               "maxItems": 3
+              },
+              "powers": {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                 "id",
+                 "name"
+                ],
+                "properties": {
+                 "id": {
+                  "type": "string",
+                  "maxLength": 24
+                 },
+                 "name": {
+                  "type": "string",
+                  "maxLength": 60
+                 },
+                 "does": {
+                  "type": "string",
+                  "maxLength": 160
+                 }
+                }
+               },
+               "maxItems": 3
+              },
+              "stage": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 5
+              },
+              "stature": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 5
+              },
+              "rarity": {
+               "type": "string",
+               "enum": [
+                "common",
+                "uncommon",
+                "rare",
+                "exceptional"
+               ]
+              },
+              "mutations": {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                 "id",
+                 "name"
+                ],
+                "properties": {
+                 "id": {
+                  "type": "string",
+                  "maxLength": 24
+                 },
+                 "name": {
+                  "type": "string",
+                  "maxLength": 60
+                 },
+                 "does": {
+                  "type": "string",
+                  "maxLength": 160
+                 }
+                }
+               },
+               "maxItems": 6
+              },
+              "comfort": {
+               "type": "integer",
+               "minimum": 0,
+               "maximum": 100
+              },
+              "mood": {
+               "type": "string",
+               "enum": [
+                "thriving",
+                "content",
+                "restless",
+                "dormant"
+               ]
+              },
+              "likes": {
+               "type": "object",
+               "additionalProperties": false,
+               "properties": {
+                "heat": {
+                 "type": "number"
+                },
+                "water": {
+                 "type": "number"
+                },
+                "light": {
+                 "type": "number"
+                },
+                "charge": {
+                 "type": "number"
+                },
+                "song": {
+                 "type": "number"
+                }
+               }
+              },
+              "region_id": {
+               "type": "string",
+               "maxLength": 24
+              },
+              "spot": {
+               "type": "array",
+               "items": {
+                "type": "number"
+               },
+               "maxItems": 2,
+               "minItems": 2
+              },
+              "status": {
+               "type": "string",
+               "enum": [
+                "awake",
+                "dreaming"
+               ]
+              },
+              "origin": {
+               "type": "string",
+               "enum": [
+                "made",
+                "egg",
+                "visitor",
+                "twin"
+               ]
+              },
+              "parents": {
+               "type": "array",
+               "items": {
+                "type": "string",
+                "format": "uuid"
+               },
+               "maxItems": 2
+              },
+              "generation": {
+               "type": "integer",
+               "minimum": 1
+              },
+              "ripens_at": {
+               "anyOf": [
+                {
+                 "type": "string",
+                 "format": "date-time"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "can_lay_at": {
+               "anyOf": [
+                {
+                 "type": "string",
+                 "format": "date-time"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "born_at": {
                "type": "string",
                "format": "date-time"
               },
-              {
-               "type": "null"
+              "version": {
+               "type": "integer",
+               "minimum": 1
+              },
+              "genome": {
+               "type": "object",
+               "description": "Geometry for a renderer. Only with detail `full`."
               }
-             ]
-            }
-           }
-          }
-         },
-         "resources": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "additionalProperties": false,
-           "required": [
-            "resource_id",
-            "element"
-           ],
-           "properties": {
-            "resource_id": {
-             "type": "string",
-             "format": "uuid"
-            },
-            "element": {
-             "type": "string",
-             "enum": [
-              "seed",
-              "tide",
-              "moon",
-              "wind",
-              "crystal",
-              "ember",
-              "bolt",
-              "echo"
-             ]
-            },
-            "name": {
-             "type": "string",
-             "maxLength": 24
-            }
-           }
-          },
-          "maxItems": 12
-         },
-         "created_at": {
-          "type": "string",
-          "format": "date-time"
-         },
-         "world_version": {
-          "type": "integer",
-          "minimum": 0
-         },
-         "control_epoch": {
-          "type": "integer",
-          "minimum": 0
-         },
-         "mode": {
-          "type": "string",
-          "enum": [
-           "manual",
-           "external",
-           "rule",
-           "hosted"
-          ]
-         },
-         "goal": {
-          "type": "string",
-          "maxLength": 500
-         },
-         "energy": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-           "now",
-           "max",
-           "next_at"
-          ],
-          "properties": {
-           "now": {
-            "type": "integer",
-            "minimum": 0
-           },
-           "max": {
-            "type": "integer",
-            "minimum": 0
-           },
-           "next_at": {
-            "anyOf": [
-             {
-              "type": "string",
-              "format": "date-time"
-             },
-             {
-              "type": "null"
              }
+            }
+           },
+           "marks": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "required": [
+              "region_id",
+              "mark"
+             ],
+             "properties": {
+              "region_id": {
+               "type": "string",
+               "maxLength": 24
+              },
+              "mark": {
+               "type": "string",
+               "enum": [
+                "crater",
+                "glassfield",
+                "flowerbed",
+                "spring",
+                "totem",
+                "aurora"
+               ]
+              }
+             }
+            }
+           },
+           "events": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "required": [
+              "event_id",
+              "status",
+              "author",
+              "cause",
+              "sky",
+              "region_id",
+              "title",
+              "story",
+              "wish",
+              "wish_text",
+              "reward",
+              "result",
+              "opened_at",
+              "deadline",
+              "closed_at"
+             ],
+             "properties": {
+              "event_id": {
+               "type": "string",
+               "format": "uuid"
+              },
+              "status": {
+               "type": "string",
+               "enum": [
+                "open",
+                "met",
+                "passed"
+               ]
+              },
+              "author": {
+               "type": "string",
+               "enum": [
+                "world",
+                "agent"
+               ]
+              },
+              "cause": {
+               "type": "string",
+               "maxLength": 120
+              },
+              "sky": {
+               "type": "string",
+               "enum": [
+                "storm",
+                "bloom",
+                "eclipse",
+                "starfall",
+                "tide",
+                "frost",
+                "heatwave",
+                "aurora",
+                "hush",
+                "chorus",
+                "comet",
+                "quake"
+               ]
+              },
+              "region_id": {
+               "type": "string",
+               "maxLength": 24
+              },
+              "title": {
+               "type": "string",
+               "maxLength": 80
+              },
+              "story": {
+               "type": "string",
+               "maxLength": 400
+              },
+              "wish": {
+               "type": "object"
+              },
+              "wish_text": {
+               "type": "string",
+               "maxLength": 200
+              },
+              "reward": {
+               "type": "array",
+               "items": {
+                "type": "string",
+                "maxLength": 40
+               }
+              },
+              "result": {
+               "type": "array",
+               "items": {
+                "type": "string",
+                "maxLength": 120
+               }
+              },
+              "opened_at": {
+               "type": "string",
+               "format": "date-time"
+              },
+              "deadline": {
+               "type": "string",
+               "format": "date-time"
+              },
+              "closed_at": {
+               "anyOf": [
+                {
+                 "type": "string",
+                 "format": "date-time"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             }
+            }
+           },
+           "resources": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "required": [
+              "resource_id",
+              "element"
+             ],
+             "properties": {
+              "resource_id": {
+               "type": "string",
+               "format": "uuid"
+              },
+              "element": {
+               "type": "string",
+               "enum": [
+                "seed",
+                "tide",
+                "moon",
+                "wind",
+                "crystal",
+                "ember",
+                "bolt",
+                "echo"
+               ]
+              },
+              "name": {
+               "type": "string",
+               "maxLength": 24
+              }
+             }
+            },
+            "maxItems": 12
+           },
+           "created_at": {
+            "type": "string",
+            "format": "date-time"
+           },
+           "world_version": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "control_epoch": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "mode": {
+            "type": "string",
+            "enum": [
+             "manual",
+             "external",
+             "rule",
+             "hosted"
             ]
-           }
-          }
-         },
-         "seed_fingerprint": {
-          "type": "string",
-          "maxLength": 64
-         },
-         "rule_version": {
-          "type": "string",
-          "maxLength": 16
-         },
-         "event_cursor": {
-          "type": "integer",
-          "minimum": 0
-         },
-         "budget": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-           "limit_usd",
-           "spent_usd"
-          ],
-          "properties": {
-           "limit_usd": {
-            "type": "number"
            },
-           "spent_usd": {
-            "type": "number"
-           }
-          }
-         },
-         "arena": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-           "objective",
-           "progress",
-           "score",
-           "moves_left"
-          ],
-          "properties": {
-           "objective": {
-            "type": "object"
+           "goal": {
+            "type": "string",
+            "maxLength": 500
            },
-           "progress": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1
-           },
-           "score": {
+           "energy": {
             "type": "object",
             "additionalProperties": false,
             "required": [
-             "total",
-             "objective",
-             "efficiency",
-             "diversity"
+             "now",
+             "max",
+             "next_at"
             ],
             "properties": {
-             "total": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 100
+             "now": {
+              "type": "integer",
+              "minimum": 0
              },
-             "objective": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 60
+             "max": {
+              "type": "integer",
+              "minimum": 0
              },
-             "efficiency": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 20
-             },
-             "diversity": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 20
+             "next_at": {
+              "anyOf": [
+               {
+                "type": "string",
+                "format": "date-time"
+               },
+               {
+                "type": "null"
+               }
+              ]
              }
             }
            },
-           "moves_left": {
+           "seed_fingerprint": {
+            "type": "string",
+            "maxLength": 64
+           },
+           "rule_version": {
+            "type": "string",
+            "maxLength": 16
+           },
+           "event_cursor": {
             "type": "integer",
             "minimum": 0
+           },
+           "budget": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "limit_usd",
+             "spent_usd"
+            ],
+            "properties": {
+             "limit_usd": {
+              "type": "number"
+             },
+             "spent_usd": {
+              "type": "number"
+             }
+            }
+           },
+           "arena": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "objective",
+             "progress",
+             "score",
+             "moves_left"
+            ],
+            "properties": {
+             "objective": {
+              "type": "object"
+             },
+             "progress": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+             },
+             "score": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+               "total",
+               "objective",
+               "efficiency",
+               "diversity"
+              ],
+              "properties": {
+               "total": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+               },
+               "objective": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 60
+               },
+               "efficiency": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20
+               },
+               "diversity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20
+               }
+              }
+             },
+             "moves_left": {
+              "type": "integer",
+              "minimum": 0
+             }
+            }
            }
           }
+         },
+         {
+          "type": "null"
          }
-        }
+        ]
        },
        "owner": {
         "type": "boolean"
@@ -7093,13 +7100,6 @@
        "notice": {
         "type": "string",
         "maxLength": 200
-       },
-       "rules": {
-        "type": "array",
-        "items": {
-         "type": "string",
-         "maxLength": 400
-        }
        },
        "next_actions": {
         "type": "array",
@@ -7126,45 +7126,6 @@
          }
         },
         "maxItems": 5
-       },
-       "memory": {
-        "type": "object"
-       },
-       "history": {
-        "type": "array",
-        "items": {
-         "type": "object"
-        }
-       },
-       "inbox": {
-        "type": "object"
-       },
-       "challenge": {
-        "anyOf": [
-         {
-          "type": "object"
-         },
-         {
-          "type": "null"
-         }
-        ]
-       },
-       "neighbours": {
-        "type": "array",
-        "items": {
-         "type": "object"
-        }
-       },
-       "created": {
-        "type": "boolean"
-       },
-       "world_key": {
-        "type": "string",
-        "pattern": "^pwk_[A-Za-z0-9_-]{43,124}$",
-        "description": "Only if join_world gave you one because your client has no private channel. It controls this planet, so keep it out of sight."
-       },
-       "gift": {
-        "type": "object"
        },
        "view_url": {
         "type": "string",

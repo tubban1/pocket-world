@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     testTimeout: 60_000, hookTimeout: 60_000, pool: 'threads',
+    // Each file opens a dozen connections at once, and Windows starts only a few PostgreSQL processes a second.
+    maxWorkers: 4,
     projects: [
       { extends: true, test: { name: 'rules', include: ['tests/rules/*.test.ts'] } },
       { extends: true, test: { name: 'game', include: ['tests/*.test.ts'], globalSetup: ['tests/global.ts'] } },

@@ -51,7 +51,7 @@ async function respondTrade(c: Call, i: Input) {
 }
 
 // ── Collisions ──────────────────────────────────────────────────────────────────────────────────
-const best = (p: Planet, now: number, id?: string): Being => { if (id) { const b = beingOf(p, id); if (b.status !== 'awake') refuse('asleep'); if (b.kind !== 'life') refuse('object_egg'); if (b.rest_until > now) refuse('resting', { m: Math.ceil((b.rest_until - now) / 60_000) }); return b; } return awake(p).filter((b) => b.kind === 'life' && b.rest_until <= now).sort((x, y) => y.genome.stage - x.genome.stage || y.comfort - x.comfort)[0] ?? refuse('no_life'); };
+const best = (p: Planet, now: number, id?: string): Being => { if (id) { const b = beingOf(p, id); if (b.status !== 'awake') refuse('asleep'); if (b.kind !== 'life') refuse('object_egg'); if (b.rest_until > now) refuse('resting', { m: Math.ceil((b.rest_until - now) / 60_000) }); return b; } const lives = awake(p).filter((b) => b.kind === 'life'); if (!lives.length) refuse('nobody_free'); return lives.filter((b) => b.rest_until <= now).sort((x, y) => y.genome.stage - x.genome.stage || y.comfort - x.comfort)[0] ?? refuse('resting', { m: Math.ceil((Math.min(...lives.map((b) => b.rest_until)) - now) / 60_000) }); };
 const collaborate = (c: Call, i: Input) => { if (i.target_world_id === i.world_id) refuse('self'); return act(c, 'collaborate', i, { others: [i.target_world_id], loose: true }, async ({ q, w, now, other }) => {
   homeOnly(w); const to = other(i.target_world_id); visitable(to.w, await known(q, w.p.id, to.w.p.id)); await room(q, w.p.id, now); const mine = best(w.p, now, i.entity_id), said = clean(i.proposal), id = newId();
   if (said && !acceptable(said, 500)) refuse('words');

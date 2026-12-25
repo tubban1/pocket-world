@@ -21,6 +21,7 @@
     "test:neon": "tsx scripts/test-neon.ts",
     "contract": "tsx scripts/contract.ts",
     "evidence:planets": "tsx scripts/evidence-planets.ts",
+    "evidence:speed": "tsx scripts/evidence-speed.ts",
     "evidence:pairs": "tsx scripts/evidence-pairs.ts",
     "evidence:unattended": "tsx scripts/evidence-unattended.ts",
     "growth": "tsx scripts/growth.ts"
