@@ -1,21 +1,19 @@
 import { randomUUID, createHash } from 'node:crypto';
 import type { Context, Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
-import { OAUTH_PREFIX, accountHash } from '../app/auth.ts';
-import { limit } from '../app/commands.ts';
-import { GameError } from '../app/errors.ts';
-import { sha256, token } from '../app/secrets.ts';
-import { ms, ts, type App } from '../app/store.ts';
+import { OAUTH_PREFIX, SCOPES, accountHash, limit } from '../game/auth.ts';
+import { Refusal } from '../world/refuse.ts';
+import { sha256, token } from '../core/secrets.ts';
+import { ms, ts, type App } from '../core/app.ts';
 import type { Env } from './http.ts';
 import { page, esc } from './pages.ts';
 
-export const SCOPES = ['player:read', 'player:write', 'player:claim', 'ai:manage'] as const;
 const CODE_MS = 5 * 60_000, ACCESS_MS = 60 * 60_000, REFRESH_MS = 30 * 86400_000;
 const SCOPE_TEXT: Record<string, [string, string]> = {
-  'player:read': ['查看你的角色、日记和它眼中的小镇', 'See your character, its diary and the town around it'],
-  'player:write': ['替你行动：走动、说话、参加故事', 'Act for you: walk, talk and take part in stories'],
-  'player:claim': ['把访客角色保存到你的账号', 'Save a guest character to your account'],
-  'ai:manage': ['在你设定的每日上限内管理智能托管', 'Manage AI autopilot within the daily limit you set'],
+  'world:read': ['查看你的星球、上面的生命和发生过的事', 'See your planet, its lives and what has happened there'],
+  'world:write': ['替你行动：探索、创造、进化，和别的星球往来', 'Act for you: discover, create, evolve and deal with other planets'],
+  'world:claim': ['把访客星球保存到你的账号', 'Save a guest planet to your account'],
+  'ai:manage': ['在你设定的金额上限内开启模型托管', 'Turn on model hosting within the dollar limit you set'],
 };
 const loopback = (u: URL) => u.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
 /** https, loopback http for native apps, or an app's own scheme. Never a scheme a browser would execute. */
@@ -38,7 +36,7 @@ const oauthError = (c: Context, status: 400 | 401 | 429, error: string, error_de
 export function mountOAuth(web: Hono<Env>, app: App) {
   const issuer = app.baseUrl, resource = `${issuer}/mcp`;
   const guarded = async (c: Context<Env>, key: string, max: number, window: number) => {
-    try { await limit(app, `${key}:${c.var.ip}`, max, window); return null; } catch (e) { if (e instanceof GameError) return oauthError(c, 429, 'temporarily_unavailable', 'Too many requests'); throw e; }
+    try { await limit(app, `${key}:${c.var.ip}`, max, window); return null; } catch (e) { if (e instanceof Refusal) return oauthError(c, 429, 'temporarily_unavailable', 'Too many requests'); throw e; }
   };
   const protectedResource = (c: Context) => c.json({ resource, authorization_servers: [issuer], scopes_supported: SCOPES, bearer_methods_supported: ['header'], resource_name: 'Pocket World' }, 200, { 'access-control-allow-origin': '*' });
   web.get('/.well-known/oauth-protected-resource', protectedResource);
@@ -64,7 +62,7 @@ export function mountOAuth(web: Hono<Env>, app: App) {
     const [client] = await app.db.q('SELECT * FROM pw.oauth_clients WHERE client_id=$1', [p.get('client_id') ?? '']);
     const redirect_uri = p.get('redirect_uri') ?? (client?.redirect_uris.length === 1 ? client.redirect_uris[0] : '');
     if (!client || !redirectMatches(client.redirect_uris, redirect_uri)) return { fatal: true as const };
-    const scopes = [...new Set((p.get('scope') || 'player:read player:write').split(/\s+/).filter((s) => s && s !== 'offline_access'))];
+    const scopes = [...new Set((p.get('scope') || 'world:read world:write').split(/\s+/).filter((s) => s && s !== 'offline_access'))];
     const wanted = (p.get('resource') || resource).replace(/\/+$/, '');
     const error = p.get('response_type') !== 'code' ? 'unsupported_response_type' : p.get('code_challenge_method') !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(p.get('code_challenge') ?? '') ? 'invalid_request'
       : !scopes.length || scopes.some((s) => !SCOPES.includes(s as never)) ? 'invalid_scope' : wanted !== resource && wanted !== issuer ? 'invalid_target' : null;
@@ -84,11 +82,11 @@ export function mountOAuth(web: Hono<Env>, app: App) {
     if (r.error) return c.redirect(back(r.redirect_uri, { error: r.error, state: r.state }));
     const me = await session(c);
     if (!me) return c.redirect(`/auth/login?return_to=${encodeURIComponent(url.pathname + url.search)}`);
-    const names = await app.db.q("SELECT nickname FROM pw.characters WHERE account_id=$1 AND deleted_at IS NULL ORDER BY created_at LIMIT 3", [me.account]);
+    const names = await app.db.q("SELECT name FROM pw.planets WHERE owner_account=$1 AND kind='home' AND deleted_at IS NULL LIMIT 1", [me.account]);
     const i = l === 'zh' ? 0 : 1, host = new URL(r.redirect_uri).host || new URL(r.redirect_uri).protocol;
     return c.html(page(l, {
-      title: l === 'zh' ? `让 ${r.client.client_name} 走进灯下镇？` : `Let ${r.client.client_name} into Underlamp?`,
-      body: `<p class="soft">${l === 'zh' ? '连接后会回到' : 'You will return to'} <b>${esc(host)}</b>${names.length ? ` · ${l === 'zh' ? '你的角色' : 'Your character'}: <b>${esc(names.map((n) => n.nickname).join(', '))}</b>` : ''}</p>
+      title: l === 'zh' ? `让 ${r.client.client_name} 靠近你的星球？` : `Let ${r.client.client_name} near your planet?`,
+      body: `<p class="soft">${l === 'zh' ? '连接后会回到' : 'You will return to'} <b>${esc(host)}</b>${names.length ? ` · ${l === 'zh' ? '你的星球' : 'Your planet'}: <b>${esc(names.map((n) => n.name[l]).join(', '))}</b>` : ''}</p>
         <ul>${r.scopes.map((s) => `<li>${esc(SCOPE_TEXT[s][i])}</li>`).join('')}</ul>
         <p class="soft">${l === 'zh' ? '它看不到你的邮箱，也不能替你付费。你可以随时断开。' : 'It cannot see your email or spend money for you. You can disconnect at any time.'}</p>
         <form method="post" action="/oauth/authorize"><input type="hidden" name="q" value="${esc(url.search.slice(1))}"><input type="hidden" name="proof" value="${proof(me.raw, url.search.slice(1))}">

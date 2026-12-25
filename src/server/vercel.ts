@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { getRequestListener } from '@hono/node-server';
-import { drain } from '../app/jobs.ts';
+import { drain } from '../game/jobs.ts';
 import { readConfig } from './config.ts';
 import { createWeb } from './http.ts';
 import { openService } from './service.ts';
@@ -15,7 +15,7 @@ let last = 0;
 const after = (p: Promise<unknown>) => { const ctx = (globalThis as any)[Symbol.for('@vercel/request-context')]?.get?.(); ctx?.waitUntil?.(p); };
 const listen = getRequestListener(async (r, env: any) => {
   const res = await web.fetch(r, { ip: env?.incoming?.headers?.['x-real-ip'] ?? env?.incoming?.socket?.remoteAddress ?? '' }), path = new URL(r.url).pathname;
-  if ((path.startsWith('/api/tools/') || path === '/mcp') && Date.now() - last > 2_000) { last = Date.now(); after(drain(s.app, { worker: 'request', provider: s.provider, limit: 12, concurrency: 2 }).catch((e) => s.app.log({ level: 'error', msg: 'drain_failed', error: String(e.message).slice(0, 200) }))); }
+  if ((path.startsWith('/api/tools/') || path === '/mcp') && Date.now() - last > 2_000) { last = Date.now(); after(drain(s.app, { worker: 'request', provider: s.provider, contracts: s.contracts, limit: 12, concurrency: 2 }).catch((e) => s.app.log({ level: 'error', msg: 'drain_failed', error: String(e.message).slice(0, 200) }))); }
   return res;
 });
 export default (req: IncomingMessage, res: ServerResponse) => listen(req, res);

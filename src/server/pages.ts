@@ -1,4 +1,4 @@
-import type { Locale } from '../domain/types.ts';
+import type { Locale } from '../world/elements.ts';
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const STYLE = `:root{color-scheme:light dark;--paper:#f6f2e8;--ink:#243b34;--soft:#5b6b62;--moss:#486b52;--card:#fffdf7;--line:#e2dac6}
 @media (prefers-color-scheme:dark){:root{--paper:#1d2a35;--ink:#f3ead7;--soft:#b6bfb8;--moss:#9dbb97;--card:#26343f;--line:#3a4a55}}

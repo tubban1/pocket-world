@@ -1,4 +1,12 @@
 import { defineConfig } from 'vitest/config';
+/** Two projects: the pure rules need no database and finish in seconds; everything else runs on a real PostgreSQL. */
 export default defineConfig({
-  test: { include: ['tests/*.test.ts'], globalSetup: ['tests/global.ts'], testTimeout: 60_000, hookTimeout: 60_000, pool: 'threads', reporters: process.env.CI ? ['default', 'json'] : ['default'] },
+  test: {
+    testTimeout: 60_000, hookTimeout: 60_000, pool: 'threads',
+    projects: [
+      { extends: true, test: { name: 'rules', include: ['tests/rules/*.test.ts'] } },
+      { extends: true, test: { name: 'game', include: ['tests/*.test.ts'], globalSetup: ['tests/global.ts'] } },
+      { extends: true, test: { name: 'legacy', include: ['tests/legacy/*.test.ts'], globalSetup: ['tests/global.ts'] } },
+    ],
+  },
 });

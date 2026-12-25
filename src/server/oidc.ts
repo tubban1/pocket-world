@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import type { Hono } from 'hono';
 import { getCookie, setCookie } from 'hono/cookie';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { accountHash, findOrCreateAccount } from '../app/auth.ts';
-import { sha256, token } from '../app/secrets.ts';
-import { ms, ts, type App } from '../app/store.ts';
+import { accountHash, findOrCreateAccount } from '../game/auth.ts';
+import { sha256, token } from '../core/secrets.ts';
+import { ms, ts, type App } from '../core/app.ts';
 import type { Config } from './config.ts';
 import type { Env } from './http.ts';
 import { page } from './pages.ts';
@@ -27,7 +27,7 @@ export function mountLogin(web: Hono<Env>, app: App, cfg: Config) {
 
   web.get('/auth/login', async (c) => {
     const l = c.var.locale, return_to = safeReturn(c.req.query('return_to'));
-    if (!cfg.oidc) return c.html(page(l, { title: l === 'zh' ? '账号登录还没有开放' : 'Sign-in is not open yet', body: `<p>${l === 'zh' ? '你仍然可以用访客身份继续玩，角色会在你最后一次来访后保留七天。' : 'You can keep playing as a guest. Your character stays for seven days after your last visit.'}</p><p><a class="button primary" href="/">${l === 'zh' ? '回到小镇' : 'Back to town'}</a></p>` }), 503);
+    if (!cfg.oidc) return c.html(page(l, { title: l === 'zh' ? '账号登录还没有开放' : 'Sign-in is not open yet', body: `<p>${l === 'zh' ? '你仍然可以用访客身份继续玩，星球会在你最后一次来访后保留七天。' : 'You can keep playing as a guest. Your planet stays for seven days after your last visit.'}</p><p><a class="button primary" href="/">${l === 'zh' ? '回到星球' : 'Back to your planet'}</a></p>` }), 503);
     const d = await discover(), state = token(24), browser = token(24), nonce = token(24), verifier = token(48);
     await app.db.q('INSERT INTO pw.login_states (state_hash, browser_hash, nonce, code_verifier, return_to, expires_at) VALUES ($1,$2,$3,$4,$5,$6)', [sha256(state), sha256(browser), nonce, verifier, return_to, ts(app.now() + 10 * 60_000)]);
     setCookie(c, 'pw_login', browser, { httpOnly: true, secure, sameSite: 'Lax', path: '/auth', maxAge: 600 });
@@ -37,7 +37,7 @@ export function mountLogin(web: Hono<Env>, app: App, cfg: Config) {
   });
   web.get('/auth/callback', async (c) => {
     const l = c.var.locale;
-    const sorry = () => c.html(page(l, { title: l === 'zh' ? '这次登录没有完成' : 'That sign-in did not finish', body: `<p>${l === 'zh' ? '没有任何改变，你的角色还在。' : 'Nothing changed and your character is safe.'}</p><p><a class="button primary" href="/">${l === 'zh' ? '回到小镇' : 'Back to town'}</a></p>` }), 400);
+    const sorry = () => c.html(page(l, { title: l === 'zh' ? '这次登录没有完成' : 'That sign-in did not finish', body: `<p>${l === 'zh' ? '没有任何改变，你的星球还在。' : 'Nothing changed and your planet is safe.'}</p><p><a class="button primary" href="/">${l === 'zh' ? '回到星球' : 'Back to your planet'}</a></p>` }), 400);
     const [s] = await app.db.q('DELETE FROM pw.login_states WHERE state_hash=$1 RETURNING *', [sha256(c.req.query('state') ?? '')]);
     if (!cfg.oidc || !s || ms(s.expires_at) <= app.now() || s.browser_hash !== sha256(getCookie(c, 'pw_login') ?? '') || !c.req.query('code')) return sorry();
     try {

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { serve } from '@hono/node-server';
 import pgClient from 'pg';
 import { migrate } from '../../scripts/migrate.ts';
-import { strictTls } from '../app/db.ts';
+import { strictTls } from '../core/db.ts';
 import { readConfig } from '../server/config.ts';
 import { start } from '../server/main.ts';
 import { openService } from '../server/service.ts';

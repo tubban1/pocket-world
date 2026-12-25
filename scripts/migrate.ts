@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { bindSchema, strictTls } from '../src/app/db.ts';
+import { bindSchema, strictTls } from '../src/core/db.ts';
 
 const DIR = new URL('../db/migrations/', import.meta.url);
 

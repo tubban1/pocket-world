@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { serve } from '@hono/node-server';
 import { inject } from 'vitest';
 import { migrate } from '../scripts/migrate.ts';
-import { openDb } from '../src/app/db.ts';
+import { openDb } from '../src/core/db.ts';
 import { devIdp } from '../src/dev/idp.ts';
 import { readConfig } from '../src/server/config.ts';
 import { start } from '../src/server/main.ts';
@@ -15,9 +15,9 @@ import { openService } from '../src/server/service.ts';
 export const freePort = () => new Promise<number>((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address() as any; s.close(() => ok(port)); }); });
 /** A real server on a real port, with its scheduler, a private schema and a local sign-in provider. */
 export async function liveServer(o: { worker?: boolean; login?: boolean } = {}) {
-  if (!process.env.ASSET_DIR && !existsSync('dist/app/town.html')) {
+  if (!process.env.ASSET_DIR && !existsSync('dist/app/planet.html')) {
     const d = mkdtempSync(join(tmpdir(), 'pocket-assets-')); mkdirSync(join(d, 'app')); mkdirSync(join(d, 'web'));
-    writeFileSync(join(d, 'app/town.html'), '<!doctype html><title>stub</title>__POCKET_ORIGIN__'); writeFileSync(join(d, 'web/index.html'), '<!doctype html><html lang="en"><head><title>x</title></head><body></body></html>');
+    writeFileSync(join(d, 'app/planet.html'), '<!doctype html><title>stub</title>__POCKET_ORIGIN__'); writeFileSync(join(d, 'web/index.html'), '<!doctype html><html lang="en"><head><title>x</title></head><body></body></html>');
     process.env.ASSET_DIR = d;
   }
   const url = inject('databaseUrl'), schema = `t_${randomUUID().replaceAll('-', '').slice(0, 16)}`; await migrate(url, schema);
