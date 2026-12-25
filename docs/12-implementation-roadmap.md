@@ -1,6 +1,17 @@
-﻿# 12 开发任务与里程碑 v0.2
+# 12 开发任务与里程碑 v0.3
 
-每项任务有可验收交付和依赖。状态均 PLANNED（已完成的基础设施见15），不将写规范等同实现。按小步提交；每阶段单独 PR/commit、运行契约测试；不得为了通过验收降低标准。
+当前进度（v0.3 分支）：
+| 阶段 | 状态 |
+|---|---|
+| P0 探针、骨架、调度 | 已实现；真实 ChatGPT 宿主与生产环境部分 BLOCKED（未部署） |
+| P1 单人核心 | 已实现并测试 |
+| P2 多人与传播 | 已实现并测试；5 组真实好友试玩 NOT_RUN |
+| P3 托管、实时、MCP Apps | 已实现；MCP Apps 在官方 app-bridge 参考宿主通过 |
+| P4 登录、恢复、AI | 登录与恢复已实现（本地登录服务测试）；AI 适配与预算用模拟 Provider 测试，真实调用 NOT_RUN（未授权） |
+| P5 安全、视觉、试点 | 安全与视觉已做；30 人试点 NOT_RUN |
+| P6 平台审核、支付 | NOT_RUN，需项目方另行确认 |
+
+下表是原始任务与通过条件，逐项证据见 13 与 `evidence/`。按小步提交；每阶段单独 PR/commit、运行契约测试；不得为了通过验收降低标准。
 | ID | 任务/交付 | 依赖 | 通过条件 |
 |---|---|---|---|
 | P0.1 | 技术探针：最小真实 MCP + UI、匿名/optional/OAuth 工具 | - | T01–T09 实测、明确匿名安全通道与轮询限制 |
@@ -23,5 +34,5 @@
 | P5.2 | 30名试点增长实验、产品迭代 | P2.3/P5.1 | A15/A16；不要求假定K>1 |
 | P6 | 审核/插件申报/真实付费（另行确认） | P5 | 完成平台审核、支付与隐私合规，逐步开放 |
 
-## 工程建议
-packages/domain（纯规则）、application（权限事务）、contracts（JSON schema/codegen）、renderer（HTML/Canvas可访问层）、apps/web、apps/mcp（SDK）、worker（调度）、db/migrations、tests/fixtures、evidence/。不预先建空壳模块，仅随阶段实施。技术栈拟 TypeScript + PostgreSQL，具体 SDK 和 worker 服务由 P0 确定。Vercel负责请求服务，持久调度不能假设函数常驻。开发前先验收 P0 阻塞项；没有真实 AI 费用授权不运行付费模型。
+## 工程结构
+单仓库单包：`src/domain`、`src/app`、`src/server`、`src/worker`、`src/client`、`src/ai`、`db/migrations`、`tests`、`evidence`。TypeScript 严格模式，PostgreSQL 18，Hono，官方 MCP SDK 与 MCP Apps SDK，Three.js + Preact。没有真实 AI 费用授权时不调用付费模型。

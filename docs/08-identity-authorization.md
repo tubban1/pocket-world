@@ -1,10 +1,22 @@
-﻿# 08 匿名身份及渐进授权 v0.2
+# 08 匿名身份及渐进授权 v0.3
 
 ## 生命周期
 PREVIEW：不创建持久角色，只读公开内容/本地虚构预览，必要技术日志最少化。GUEST：用户主动开始/加入共享事件 → persistent guest session +角色（默认7天TTL；明确告知保存期，不等于不保存）。RULE在有效期内；访客可随时删除；长期离线托管/付费须账户。ACCOUNT：OAuth登录后凭独立认领码并验证原访客控制权，事务迁移角色及历史，guest capability失效，跨设备查询本人角色。不允许同一角色有两种 owner。
 公开分享凭证（高熵 random ID，event deadline/可撤销）仅允许读取和请求参加；不是所有权。guest capability 256-bit CSPRNG、服务端 hash/HMAC存储，限定角色/权限、短期访问凭证≤30分钟、会话7天、轮换/撤销；查询不得靠 guessable character_id。Web 用 Secure HttpOnly SameSite cookie、CSRF token+Origin校验，OAuth配合 state/PKCE；token 不写URL、日志和分析事件。角色创建、分享、认领都不公开控制密钥。首次 OAuth 仅永久保存、跨设备恢复、AI付费授权或账户管理；不在打开工具即触发。
 
-## MCP 宿主适配（P0 blocker）
+## v0.3 实现
+| 从哪里来 | 凭证 | 说明 |
+|---|---|---|
+| 网页访客 | `pw_guest` HttpOnly Cookie | 写操作还要求同源 Origin 与 `x-pocket: 1` 请求头；每次回来续 7 天 |
+| 网页登录 | `pw_account` HttpOnly Cookie | OIDC 授权码 + PKCE + state + nonce |
+| MCP 客户端、MCP App 访客 | `X-Pocket-Guest` 请求头（256 位随机）或用它换来的 30 分钟 `pwg_…` 令牌 | 只放在连接设置或框架内存，任何工具都不接受也不返回它 |
+| MCP 客户端登录 | OAuth 2.1，`pwo_…` 令牌 | 本站自带授权服务器：动态注册、PKCE S256、精确 redirect、resource 绑定、刷新轮换、撤销；暂不支持 Client ID Metadata Documents |
+
+登录本身由外部 OIDC 提供方完成（`OIDC_ISSUER` 等），没有配置时登录入口不显示，匿名玩法不受影响。没有安全通道的 Agent 调用创建工具会得到 `unsupported_host` 和网页地址，仍可看镇子、看邀请。
+
+认领有两条路：网页里访客 Cookie 与登录会话同在一个浏览器，直接认领；MCP App 里先用访客秘密换 5 分钟一次性认领码，再由宿主以登录身份调用 `claim_character`。认领后访客凭证立刻失效。
+
+## MCP 宿主适配（真实宿主待部署后验证）
 OpenAI 官方当前说明工具 noauth 与 oauth2 可混合声明，OAuth 触发需 tool securitySchemes、protected resource metadata、运行时 challenge；MCP HTTP 授权规范使用资源服务器/授权服务器标准流程。参考：
 - https://developers.openai.com/plugins/build/auth
 - https://developers.openai.com/plugins/build/chatgpt-ui

@@ -1,0 +1,63 @@
+# npm test：本机 PostgreSQL 18，2026-12-25
+
+✓ tests/modes.test.ts > handing over and taking back > free autopilot acts alone, refuses manual actions meanwhile, and stops the moment it is taken back 2026ms
+✓ tests/modes.test.ts > handing over and taking back > paid autopilot needs an account, a budget and a switched-on provider 167ms
+✓ tests/modes.test.ts > spending rules > a legal proposal is carried out and billed at its real cost 145ms
+✓ tests/story.test.ts > the core loop: one friend starts, another changes the ending > A05 A invites, B joins from the link without an account, and B’s choice decides the outcome 2805ms
+✓ tests/identity.test.ts > who may do what > A09 nobody can read or steer another person’s character, and refusals do not reveal it exists 2681ms
+✓ tests/identity.test.ts > who may do what > without a private channel, creating a guest explains where to go instead of inventing an identity 3ms
+✓ tests/identity.test.ts > who may do what > short-lived guest tokens work, expire and die with the guest 141ms
+✓ tests/modes.test.ts > spending rules > an illegal, refused or stale proposal changes nothing it should not; free rules take the turn 1172ms
+✓ tests/modes.test.ts > spending rules > taking over while the model is thinking discards its answer 110ms
+✓ tests/story.test.ts > the core loop: one friend starts, another changes the ending > a finished story stays playable: a late friend takes the other road through an honest echo 1268ms
+✓ tests/identity.test.ts > who may do what > A10 claiming needs both the account and the guest’s one-time code, moves everything once, and closes the guest door 1197ms
+✓ tests/story.test.ts > the core loop: one friend starts, another changes the ending > a townsperson can fill the seat, is labelled as an NPC, and decides alone 408ms
+✓ tests/story.test.ts > the core loop: one friend starts, another changes the ending > story cards show only consented names, and each person can take theirs back 400ms
+✓ tests/story.test.ts > the core loop: one friend starts, another changes the ending > a revoked invitation is refused and the seat reopens to the room 226ms
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > declares every tool of the contract, one by one, with its schemas, hints and view 633ms
+✓ tests/domain.test.ts > story rules > A02 every combination of core choices reaches the outcome documented in docs/02 82ms
+✓ tests/domain.test.ts > story rules > in every story each person can change the outcome, whatever the other one did or can still do 1ms
+✓ tests/domain.test.ts > story rules > a missing choice uses the documented fallback; nobody choosing ends without an outcome 1ms
+✓ tests/domain.test.ts > story rules > the ending’s colour comes from the people who chose, with a stable tie-break 2ms
+✓ tests/domain.test.ts > map and time > walks the shortest road and stops at the last place truly reached 4ms
+✓ tests/domain.test.ts > map and time > energy recovers by itself to a floor, never past it, and keeps the remainder 1ms
+✓ tests/domain.test.ts > behaviour > same mind and moment give the same decision; temperaments drift to different places 101ms
+✓ tests/domain.test.ts > behaviour > autopilot respects its limits and leaves big decisions to its person until the last moment 45ms
+✓ tests/domain.test.ts > words, in both languages > every clue, hook, ending, diary line and scene exists and leaves no placeholder behind 30ms
+✓ tests/deploy.test.ts > A17 publishes the front page and nothing from the repository 233ms
+✓ tests/deploy.test.ts > accepts writes from its own addresses only, preview addresses included 76ms
+✓ tests/modes.test.ts > spending rules > A12 fifty simultaneous calls cannot overspend the daily limit 5965ms
+✓ tests/modes.test.ts > spending rules > an unknown bill stays reserved instead of being forgotten, and running out falls back as chosen 430ms
+✓ tests/world.test.ts > a day in town > walks in real time, can stop on the way, rests, gathers and crafts 12447ms
+✓ tests/world.test.ts > a day in town > A07 a walk finishes on time even if the server was down in the middle 160ms
+✓ tests/concurrency.test.ts > concurrency > A04 twenty people reach for the last seat; exactly one sits down 12681ms
+✓ tests/world.test.ts > a day in town > a crashed worker’s job is picked up after its lease, exactly once 118ms
+✓ tests/world.test.ts > a day in town > the feed never skips or repeats, hides other people’s private entries, and expires honestly 548ms
+✓ tests/world.test.ts > a day in town > strangers exchange greetings only; people who finished a story together talk freely 971ms
+✓ tests/world.test.ts > a day in town > gifts move exactly one item, only when accepted, and expire on their own 381ms
+✓ tests/identity.test.ts > who may do what > an abandoned guest is removed after seven days, with their name gone from other diaries 11166ms
+✓ tests/concurrency.test.ts > concurrency > two people decide at the same instant; the story resolves once and is recorded once 1983ms
+✓ tests/identity.test.ts > who may do what > names and messages are checked; unknown fields and wrong types never reach the game 79ms
+✓ tests/world.test.ts > a day in town > a story nobody finishes still ends: a lone choice uses the fallback, silence expires 284ms
+✓ tests/identity.test.ts > who may do what > writes are rate limited per person 553ms
+✓ tests/concurrency.test.ts > concurrency > the same request sent ten times at once acts once; a reused key with new content is refused 528ms
+✓ tests/concurrency.test.ts > concurrency > a double-tapped “create” makes one character 50ms
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > A05 agents A and B, two separate connections, play the whole invitation loop 12222ms
+✓ tests/concurrency.test.ts > concurrency > A06 a hundred take-overs race the scheduler; nothing acts after control returns 6420ms
+✓ tests/concurrency.test.ts > concurrency > many workers share the queue without doing any job twice 730ms
+✓ tests/deploy.test.ts > serves the game, MCP, share pages and pictures through one function 17588ms
+✓ tests/deploy.test.ts > every opening line fits the shared pictures, in both languages, without a stray last character 104ms
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > the scheduler finishes walks by itself while agents only watch 11662ms
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > without a private channel an agent can look and read invitations, and is sent to the web to play 155ms
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > no secret ever appears in anything a model could read 469ms
+✓ tests/mcp.test.ts > the MCP endpoint, spoken to by real MCP clients > bad tokens get a standard challenge; a stranger host is refused; unknown tools are protocol errors 48ms
+✓ tests/mcp.test.ts > accounts over OAuth > A10 a guest plays on the web, signs in, keeps the character, and an agent with their account continues it elsewhere 536ms
+✓ tests/mcp.test.ts > accounts over OAuth > least privilege: a read-only token cannot write, and OAuth-only tools ask for sign-in properly 128ms
+✓ tests/mcp.test.ts > accounts over OAuth > sign-in cannot be bent: open redirects, foreign callbacks, replays and cross-site writes all fail 101ms
+✓ tests/mcp.test.ts > accounts over OAuth > nothing was logged as an error along the way 1ms
+✓ tests/world.test.ts > a town that lives by itself > A07 with nobody connected, an autopilot and its neighbours keep moving, meeting and telling stories 17316ms
+✓ tests/world.test.ts > a town that lives by itself > an empty town goes to sleep and wakes when someone returns 3181ms
+Test Files  8 passed (8)
+Tests  57 passed (57)
+Start at  14:18:03
+Duration  56.38s (tests 92%, import 7%, transform 1%)
