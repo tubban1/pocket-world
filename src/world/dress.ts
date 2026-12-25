@@ -4,17 +4,18 @@ import { breedOf, shape, tidy, type Breed, type Shape3 } from './breeds.ts';
 import { sketch, mulberry, type P } from './sketch.ts';
 
 /** What a wish says about dress: things worn, things carried, and the colours of each. */
-export type Prop = 'hat' | 'wizard_hat' | 'crown' | 'scarf' | 'glasses' | 'bow' | 'balloon' | 'house' | 'umbrella' | 'horns';
+export type Prop = 'hat' | 'wizard_hat' | 'crown' | 'scarf' | 'glasses' | 'bow' | 'balloon' | 'house' | 'umbrella' | 'horns' | 'bell' | 'lighthouse' | 'teapot';
 export type Stuff = 'ice' | 'crystal' | 'flower' | 'fire' | 'wood' | 'star' | 'gold';
-export interface Worn { prop: Prop; stuff: Stuff | null; hue: string | null }
+export interface Worn { /** On its back, not round its neck. */ carried?: boolean; prop: Prop; stuff: Stuff | null; hue: string | null }
 export interface Borne { form: Form; breed: string | null; hue: string | null; /** Exactly one was asked for. */ one: boolean; on: 'head' | 'back' | 'tail' }
 /** Words about its own limbs: how many, how big, how round. 1 means nothing was said. */
 export interface Build { legs: number; spidery: boolean; wings: number; tail: number; striped: boolean; girth: number }
-export interface Dress { worn: Worn[]; borne: Borne[]; build?: Build; eyes: string | null; mood: 'sleepy' | 'cross' | null }
+export interface Dress { worn: Worn[]; borne: Borne[]; build?: Build; /** A colour was asked for, so it goes over the coat the animal usually wears. */ coat?: boolean; eyes: string | null; mood: 'sleepy' | 'cross' | null }
 
 const PROPS: [Prop, RegExp][] = [
   ['wizard_hat', /(?:巫师|魔法|女巫|尖顶?|派对|生日|圣诞)帽|\b(?:wizard|witch|party|pointed|pointy|santa|birthday)(?:'s)? hats?\b/gi], ['hat', /[小高大]?(?:礼|草|睡|毡)?帽子?|\b(?:top |bowler |straw |cowboy )?hats?\b|\bberets?\b|\bbeanies?\b|\bfedoras?\b/gi],
   ['crown', /[王皇桂]冠|(?<=花|花朵|冰|冰柱|晶|火|火焰|叶子?|金|的)冠|冠冕|头冠|\b(?:crowns?|tiaras?|wreaths?|diadems?)\b/gi], ['scarf', /围巾|领巾|围脖|项圈|\bscar(?:f|ves)\b|\bcollars?\b/gi], ['glasses', /(?:太阳)?眼镜(?!蛇)|墨镜|\b(?:sun)?glasses\b|\bspectacles\b|\bgoggles\b/gi],
+  ['bell', /铃铛|铃(?!兰)|钟(?!情|头|声|乳)|\bbells?\b(?! ?flower| pepper)/gi], ['lighthouse', /灯塔|\b(?:lighthouses?|towers?)\b/gi], ['teapot', /(?<=[背驮顶戴拿抱][着了]?[^，。]{0,6})茶壶|(?<=\b(?:carr(?:y|ies|ying)|with|has|having|wearing|holding) (?:\w+ ){0,3})(?:teapots?|kettles?)\b/gi],
   ['bow', /蝴蝶结|领结|\bbow ?ties?\b|\bbows?\b|\bribbons?\b/gi], ['balloon', /气球|\bballoons?\b/gi], ['house', /房子|小屋|屋子|木屋|城堡|村庄|村子|城市|\b(?:houses?|huts?|cottages?|castles?|villages?|cit(?:y|ies)|towns?)\b/gi], ['umbrella', /雨伞|阳伞|小伞|\b(?:umbrellas?|parasols?)\b/gi], ['horns', /[鹿犄牛羊]角|(?<!独)角(?!落|色|度)|\b(?:antlers?|horns)\b/gi],
 ];
 const STUFF: [Stuff, string, string][] = [['ice', '冰柱|冰晶|冰|霜', 'icicles?|ice|frost|frozen'], ['crystal', '水晶|晶体|钻石|玻璃', 'crystals?|diamonds?|glass|quartz'], ['flower', '鲜花|花朵|花', 'flowers?|roses?|floral|blossoms?|dais(?:y|ies)'], ['fire', '火焰|火', 'fire|flames?|fiery|burning'], ['wood', '树枝|荆棘|木头|叶子|树叶', 'twigs?|thorns?|branch(?:es)?|wood(?:en)?|lea(?:f|ves)|vines?'], ['star', '星星|星光|星', 'stars?|starlight'], ['gold', '黄金|金', 'gold(?:en)?']];
@@ -51,9 +52,14 @@ export function props(text: string): { worn: (Worn & Mark)[]; used: Mark[] } {
   }
   return { worn, used };
 }
+/** Where a named thing goes on the body, and whether one was asked for or several. */
+export function placed(text: string, o: Said): Borne {
+  const before = text.slice(Math.max(0, o.at - 26), o.at), near = text.slice(Math.max(0, o.at - 8), o.end + 26);
+  return { form: o.form, breed: o.breed, hue: null, one: /(?:[一1][只朵颗棵盏座个条株]?[^，。、]{0,5}|\b(?:an?|one|single|its own)\s+(?:[\w-]+\s+){0,2})$/i.test(before) && !/s$/i.test(text.slice(o.at, o.end)), on: HEAD.test(near) ? 'head' : TAIL.test(near) ? 'tail' : 'back' };
+}
 /** Sort the colours of a sentence onto the nouns they stand in front of. `main` is what the wish is about; everything unclaimed belongs to it. */
 export function dressing(text: string, main: Said | null, others: Said[]): Dress & { dye: string[] } {
-  const { worn, used } = props(text), borne = others.filter((o) => !used.some((u) => over(u, o))).map((o): Borne & Mark => { const before = text.slice(Math.max(0, o.at - 26), o.at), near = text.slice(Math.max(0, o.at - 8), o.end + 26); return { form: o.form, breed: o.breed, hue: null, one: /(?:[一1][只朵颗棵盏座个条株]?[^，。、]{0,5}|\b(?:an?|one|single|its own)\s+(?:[\w-]+\s+){0,2})$/i.test(before) && !/s$/i.test(text.slice(o.at, o.end)), on: HEAD.test(near) ? 'head' : TAIL.test(near) ? 'tail' : 'back', at: o.at, end: o.end }; });
+  const { worn, used } = props(text), borne = others.filter((o) => !used.some((u) => over(u, o))).map((o): Borne & Mark => ({ ...placed(text, o), at: o.at, end: o.end }));
   let eyes: string | null = null; const dye: string[] = [], eye = [...text.matchAll(EYES)].map((m) => ({ at: m.index, end: m.index + m[0].length }));
   const nouns: { m: Mark; take: (hex: string) => void }[] = [...worn.map((w) => ({ m: w, take: (x: string) => { w.hue ??= x; } })), ...borne.map((o) => ({ m: o, take: (x: string) => { o.hue ??= x; } })), ...eye.map((m) => ({ m, take: (x: string) => { eyes ??= x; } })), ...(main ? [{ m: main as Mark, take: (x: string) => { dye.push(x); } }] : [])];
   for (const c of longest(all(text, HUES))) {
@@ -61,7 +67,7 @@ export function dressing(text: string, main: Said | null, others: Said[]): Dress
     const inside = nouns.find((n) => over(n.m, c)), next = nouns.filter((n) => n.m.at >= c.end).sort((a, d) => a.m.at - d.m.at)[0], clear = next && next.m.at - c.end < 18 && !/[，。；,.;]/.test(text.slice(c.end, next.m.at));
     if (inside) inside.take(c.v); else if (clear) next.take(c.v); else dye.push(c.v);
   }
-  return { worn: worn.map(({ prop, stuff, hue }) => ({ prop, stuff, hue })), borne: borne.map(({ at: _a, end: _e, ...o }) => o), eyes, build: buildOf(text), mood: SLEEPY.test(text) ? 'sleepy' : CROSS.test(text) ? 'cross' : null, dye: [...new Set(dye)].slice(0, 2) };
+  return { worn: worn.map(({ prop, stuff, hue, at, end }) => ({ prop, stuff, hue, ...(BURDEN[prop] ? { carried: /背|驮|\b(?:carr(?:y|ies|ying)|back|shell)\b/i.test(text.slice(Math.max(0, at - 24), end + 16)) } : {}) })), coat: dye.length > 0, borne: borne.map(({ at: _a, end: _e, ...o }) => o), eyes, build: buildOf(text), mood: SLEEPY.test(text) ? 'sleepy' : CROSS.test(text) ? 'cross' : null, dye: [...new Set(dye)].slice(0, 2) };
 }
 
 const LEAFY: Partial<Record<Form | ObjectForm, true>> = { tree: true, bloom: true, choir: true };
@@ -91,6 +97,7 @@ function thing(spot: Shape3['back'], o: Borne, first: number, r: () => number, t
   // Another creature named in the wish rides along, small, with a face of its own.
   return [{ ...root({ shape: 'orb', size: 0.72 * k * (solo ? 1.1 : 0.8), stretch: 1.05, ...(o.hue ? { color: o.hue } : { tint: 1 as const }) }) }, { shape: 'orb', on: first, at: 0.92, tilt: 86, size: 0.6 * k, ...(o.hue ? { color: o.hue } : { tint: 1 as const }) }, { shape: 'eye', on: first + 1, count: 2, at: 0.6, turn: 34, tilt: 6, size: 0.19 * k, tint: 2, glow: 0.4 }, { shape: o.form === 'moth' ? 'leaf' : 'horn', on: o.form === 'moth' ? first : first + 1, count: 2, at: o.form === 'moth' ? 0.6 : 0.8, turn: 62, tilt: o.form === 'moth' ? -40 : 40, size: 0.34 * k, stretch: 1.3, ...(o.hue ? { color: o.hue } : { tint: 1 as const }) }];
 }
+const BURDEN: Partial<Record<Prop, true>> = { bell: true, lighthouse: true, teapot: true };
 function garment(s: Shape3, w: Worn, first: number): P[] {
   const h = { on: s.head.on, at: s.head.at, turn: s.head.turn ?? 0, tilt: s.head.tilt ?? 0 }, k = Math.max(0.42, s.head.w), hue = (d: string) => w.hue ?? (w.stuff ? STUFF_HUE[w.stuff] : d);
   switch (w.prop) {
@@ -103,6 +110,9 @@ function garment(s: Shape3, w: Worn, first: number): P[] {
     case 'umbrella': return [{ shape: 'spire', ...h, size: 1.1 * k, stretch: 5, color: INK }, { shape: 'bell', on: first, at: 0.86, tilt: 90, size: 1.9 * k, stretch: 0.62, color: hue('#e2453c'), glow: 0.08 }];
     case 'horns': return [{ shape: 'horn', on: h.on, count: 2, at: Math.min(0.94, h.at), turn: 40, tilt: s.tall && h.at > 0.9 ? 50 : -12, size: 1.1 * k, stretch: 4, curl: 0.4, color: hue(CREAM), glow: w.stuff ? 0.35 : 0.05 }, { shape: w.stuff === 'crystal' || w.stuff === 'ice' ? 'shard' : 'horn', on: first, count: 3, along: true, at: 0.3, turn: 0, tilt: 26, size: 0.42 * k, stretch: 3, color: hue(CREAM), glow: w.stuff ? 0.35 : 0.05 }];
     case 'balloon': return [{ shape: 'tendril', on: s.back.on, at: s.back.at, turn: s.back.turn ?? 0, tilt: s.back.tilt ?? 0, size: 1.7, stretch: 5, color: CREAM }, { shape: 'orb', on: first, at: 1, tilt: 88, size: 1.05, stretch: 1.15, color: hue('#f0463c'), glow: 0.12 }];
+    case 'bell': { const at = w.carried ? { on: s.back.on, at: s.back.at, turn: s.back.turn ?? 0, tilt: s.back.tilt ?? 0 } : { on: s.neck.on, at: s.neck.at, turn: s.tall ? 0 : 180, tilt: s.tall ? 4 : 30 }, z = w.carried ? Math.min(1.5, Math.max(0.9, s.back.w)) : Math.max(0.72, s.neck.w); return [{ shape: 'orb', ...at, size: 0.3 * z, color: hue('#f0c040') }, { shape: 'bell', on: first, at: 0.9, tilt: 90, size: 0.95 * z, stretch: 0.95, color: hue('#f0c040'), glow: 0.1 }, { shape: 'orb', on: first, at: 0.5, turn: 90, tilt: 0, size: 0.26 * z, color: INK }]; }
+    case 'lighthouse': { const b = Math.min(1.5, Math.max(0.9, s.back.w)); return [{ shape: 'trunk', on: s.back.on, at: s.back.at, turn: s.back.turn ?? 0, tilt: s.back.tilt ?? 0, size: 0.9 * b, stretch: 2.4, color: hue('#f4efe6') }, { shape: 'ring', on: first, count: 3, along: true, at: 0.2, tilt: 90, size: 0.66 * b, stretch: 3, color: '#d8382f' }, { shape: 'lantern', on: first, at: 0.98, tilt: 88, size: 0.52 * b, stretch: 1.1, color: '#ffd76a', glow: 1 }, { shape: 'spire', on: first + 2, at: 0.8, tilt: 88, size: 0.6 * b, stretch: 0.8, color: '#d8382f' }]; }
+    case 'teapot': { const b = Math.min(1.5, Math.max(0.9, s.back.w)); return [{ shape: 'orb', on: s.back.on, at: s.back.at, turn: s.back.turn ?? 0, tilt: s.back.tilt ?? 0, size: 1.25 * b, stretch: 0.85, color: hue('#e2604a') }, { shape: 'trunk', on: first, at: 0.5, turn: 90, tilt: 36, size: 0.5 * b, stretch: 2.4, curl: 0.25, color: hue('#e2604a') }, { shape: 'ring', on: first, at: 0.5, turn: -90, tilt: 0, size: 0.8 * b, stretch: 5, color: hue('#e2604a') }, { shape: 'orb', on: first, at: 0.98, tilt: 88, size: 0.3 * b, color: '#f3e6d0' }]; }
     case 'house': { const b = Math.min(1.4, Math.max(0.8, s.back.w)); return [{ shape: 'trunk', on: s.back.on, at: s.back.at, turn: s.back.turn ?? 0, tilt: s.back.tilt ?? 0, size: 0.86 * b, stretch: 0.9, color: hue(CREAM) }, { shape: 'spire', on: first, at: 0.8, tilt: 90, size: 1.15 * b, stretch: 0.8, color: '#c9483a' }, { shape: 'lantern', on: first, count: 3, at: 0.5, turn: 90, tilt: 0, size: 0.2 * b, color: '#ffd27a', glow: 1 }]; }
   }
 }
@@ -113,6 +123,7 @@ const plain = (form: Form | ObjectForm, parts: P[]): Shape3 => { const lying = F
 function put(s: Shape3, d: Dress, seed: number, room = MAX_PARTS): P[] {
   const r = mulberry(seed ^ 0x2c1b), own = s.parts.map((p): P => (p.shape === 'eye' ? { ...p, ...(d.mood ? { curl: d.mood === 'sleepy' ? 0.7 : -0.7 } : {}), ...(d.eyes ? { color: d.eyes } : {}) } : p)), extra: ((first: number) => P[])[] = [];
   for (const w of d.worn.slice(0, 2)) { if (w.prop === 'horns' && s.horns) { for (const i of s.horns) if (own[i]) own[i] = { ...own[i], ...(w.stuff === 'crystal' || w.stuff === 'ice' ? { shape: i === s.horns[0] ? 'spire' : 'shard', glow: 0.45 } : {}), ...(w.hue || w.stuff ? { color: w.hue ?? STUFF_HUE[w.stuff!] } : {}) }; continue; } extra.push((f) => garment(s, w, f)); }
+  if (d.coat && s.parts[0]?.color) own.forEach((p, i) => { if (p.color === s.parts[0].color) { const { color: _usual, ...bare } = p; own[i] = { ...bare, tint: 0 }; } });
   const tail = own.findIndex((p, i) => i > 0 && p.on === 0 && (p.count ?? 1) === 1 && !p.along && (p.at ?? 0) <= 0.1 && ['tendril', 'drop', 'leaf', 'petal', 'frond', 'ribbon', 'horn'].includes(p.shape)), m = d.build;
   if (m) {
     const legs = own.findIndex((p, i) => i > 0 && p.on === 0 && p.count === 2 && (p.shape === 'trunk' || p.shape === 'horn') && (s.tall ? (p.tilt ?? 0) <= -70 : Math.abs(p.turn ?? 0) >= 100));

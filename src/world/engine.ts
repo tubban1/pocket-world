@@ -2,7 +2,7 @@ import { AURAS, FORMS, MAX_PARTS, MOTIONS, MUTATIONS, MUTATION, OBJECT_FORMS, PO
 import { AXES, AXIS, BIOME, ELEMENT, ELEMENTS, ringDistance, tension, type Axis, type Climate, type Element, type Text } from './elements.ts';
 import { KIND, POWER_OF, blurb, coin, listen, powersIn, read, rolled } from './dream.ts';
 import { breedOf } from './breeds.ts';
-import { crownOf, dyed, embody, grown } from './dress.ts';
+import { crownOf, dyed, embody, grown, placed } from './dress.ts';
 import { int32, pick, rollId, rolls, weighted, type Roll } from './random.ts';
 import { refuse } from './refuse.ts';
 import { RULES, rank, rarityOf, recover, type Rarity } from './rules.ts';
@@ -199,7 +199,7 @@ export function evolve(t: Turn, i: EvolveInput) {
   if (h.skins[0]) g.skin = h.skins[0]; if (h.motions[0]) g.motion = h.motions[0]; if (h.auras[0]) g.aura = h.auras[0];
   // New growth: what the designer drew, or a graft in the handwriting of the essence it just took in.
   // What the wish names is added as itself; with nothing named, a limb in the handwriting of the essence it just took in.
-  const own = shaped(i.design?.parts).slice(0, 3), asked = !own.length && g.kind === 'life' ? grown(g, { ...told.dress, borne: told.named && h.said[0] && h.said[0].breed !== g.breed ? [{ form: h.said[0].form, breed: h.said[0].breed, hue: told.dye[0] ?? null, one: false, on: 'back' }, ...told.dress.borne] : told.dress.borne }, seed) : [];
+  const own = shaped(i.design?.parts).slice(0, 3), asked = !own.length && g.kind === 'life' ? grown(g, { ...told.dress, coat: false, borne: told.named && h.said[0] && h.said[0].breed !== g.breed ? [{ ...placed(i.desired_trait, h.said[0]), hue: told.dye[0] ?? null }, ...told.dress.borne] : told.dress.borne }, seed) : [];
   const limb = own.length || asked.length ? [] : [sketch(g.kind === 'life' ? pick(roll('graft'), FORMS) : pick(roll('graft'), OBJECT_FORMS), [e, ...g.elements], seed)[1 + Math.floor(roll('limb') * 3)]].filter((x): x is Part => !!x).map((x) => ({ ...x, on: 0, along: false, count: Math.min(x.count, 5), size: Math.min(x.size, g.parts[0].size * 0.42) })); // an ornament, never a disguise
   const extra = asked.length || own.length || limb.length, keep = Math.min(g.parts.length, asked.length ? MAX_PARTS - 4 : MAX_PARTS - extra), base = g.parts.slice(0, keep).map((x, n) => ({ ...x, size: x.size * (n ? 1.05 : 1.06) }));
   g.parts = fit([...base, ...(asked.length ? (asked as Part[]).map((x, n) => tidyPart(x, keep + n)) : [...limb, ...own.map((x, n) => ({ ...x, on: x.on > 0 ? keep + Math.min(x.on, n - 1) : 0 }))])]);

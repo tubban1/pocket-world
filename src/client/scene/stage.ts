@@ -138,7 +138,7 @@ export class Stage {
   }
   /** Look up past the land at whatever the sky is doing. */
   skyView(event: string, seconds = 2.4) { const e = this.data?.events.find((x) => x.event_id === event); if (!e) return; const n = vec(this.regionDir(e.region_id)); this.pick(null); this.aim({ n, az: this.rig.shot.az + 0.6, el: 0.09, d: 11.5, h: 2.5 }, seconds); }
-  faceEgg(seconds = 0) { if (!this.egg) return; const n0 = this.egg.n; this.look = { at: n0.clone().multiplyScalar(R + this.height(n0) + 0.95), reach: 1.1 }; this.aim({ n: this.egg.n, az: 0.7, el: 0.12, d: 5.4, h: 0.95 }, seconds); }
+  faceEgg(seconds = 0) { if (!this.egg) return; const n0 = this.egg.n; this.look = { at: n0.clone().multiplyScalar(R + this.height(n0) + 0.95), reach: 1.1 }; this.aim({ n: this.egg.n, az: 0.7, el: 0.26, d: 5.4, h: 0.95 }, seconds); }
   /** Pull away from a planet until it is one light among others. */
   depart(seconds = 2) { const s = this.rig.shot; this.pick(null); this.aim({ n: s.n, az: s.az + 0.5, el: Math.max(0.5, s.el), d: 110, h: -R * 0.6 }, seconds); }
   /** Start high above one creature's own place, so the way to it is a single fall. */
