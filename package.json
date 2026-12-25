@@ -1,0 +1,60 @@
+{
+  "name": "pocket-world",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx scripts/dev.ts",
+    "dev:neon": "tsx scripts/dev.ts --neon",
+    "build": "tsx scripts/build.ts",
+    "build:vercel": "npm run build && tsx scripts/vercel.ts",
+    "start": "node dist/server/main.mjs",
+    "worker": "node dist/server/worker.mjs",
+    "migrate": "tsx scripts/migrate.ts",
+    "typecheck": "tsc -p .",
+    "check": "node scripts/check-design.mjs",
+    "test": "vitest run",
+    "test:browser": "vitest run -c vitest.browser.config.ts",
+    "test:neon": "tsx scripts/test-neon.ts",
+    "art": "tsx scripts/art.ts",
+    "cards": "tsx scripts/cards-preview.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@hono/node-server": "^2.2.0",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@resvg/resvg-wasm": "^2.6.2",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "hono": "^5.0.5",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1",
+    "qrcode-generator": "^2.0.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
+    "@preact/preset-vite": "^2.10.6",
+    "@preact/signals": "^2.12.0",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/three": "^0.188.0",
+    "embedded-postgres": "^18.0.0-beta.15",
+    "esbuild": "^0.28.2",
+    "lxgw-wenkai-lite-webfont": "^1.7.0",
+    "opentype.js": "^2.0.2",
+    "playwright-core": "^1.66.1",
+    "preact": "^11.3.0",
+    "subset-font": "^2.10.0",
+    "three": "^0.188.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

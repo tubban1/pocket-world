@@ -1,24 +1,25 @@
-﻿import {readFileSync, existsSync} from 'node:fs';
-import {strict as assert} from 'node:assert';
-const manifest=JSON.parse(readFileSync(new URL('../spec/mcp-tools.json',import.meta.url),'utf8').replace(/^\uFEFF/,''));
-assert.equal(manifest.status,'DESIGN_NOT_IMPLEMENTED');
-const names=new Set();
+/** Contract and repository consistency. It starts nothing; `npm test` covers behaviour. */
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { strict as assert } from 'node:assert';
+const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/^\uFEFF/, ''), has = (f) => existsSync(new URL(`../${f}`, import.meta.url));
+const manifest = JSON.parse(read('spec/mcp-tools.json')), names = new Set();
+assert.equal(manifest.status, 'IMPLEMENTED');
 for (const t of manifest.tools) {
- assert.match(t.name,/^[a-z][a-z0-9_]+$/); assert.ok(!names.has(t.name),t.name); names.add(t.name);
- for(const schema of [t.inputSchema,t.outputSchema]) assert.equal(schema.type,'object');
- assert.equal(t.inputSchema.additionalProperties,false);
- for(const k of t.inputSchema.required) assert.ok(k in t.inputSchema.properties,t.name+': '+k);
- assert.ok(t.outputSchema.oneOf.length===2);
- assert.ok(t.securitySchemes.length>0);
- if (!t.annotations.readOnlyHint) assert.ok(t.inputSchema.required.includes('idempotency_key'),t.name);
- assert.ok(!JSON.stringify(t.outputSchema).includes('guest_access_token'),t.name);
- assert.ok(!JSON.stringify(t.outputSchema).includes('claim_code'),t.name);
- if(t.ui) assert.equal(t.ui.resourceUri,'ui://pocket-world/town.html');
+  assert.match(t.name, /^[a-z][a-z0-9_]+$/); assert.ok(!names.has(t.name), t.name); names.add(t.name);
+  for (const schema of [t.inputSchema, t.outputSchema]) assert.equal(schema.type, 'object');
+  assert.equal(t.inputSchema.additionalProperties, false);
+  for (const k of t.inputSchema.required) assert.ok(k in t.inputSchema.properties, `${t.name}: ${k}`);
+  assert.equal(t.outputSchema.oneOf.length, 2); assert.ok(t.securitySchemes.length > 0);
+  if (!t.annotations.readOnlyHint) assert.ok(t.inputSchema.required.includes('idempotency_key'), t.name);
+  for (const secret of ['guest_access_token', 'claim_code']) assert.ok(!JSON.stringify(t.outputSchema).includes(secret), `${t.name}: ${secret}`);
+  if (t.ui) assert.equal(t.ui.resourceUri, 'ui://pocket-world/town.html');
 }
-assert.equal(names.size,29);
-const doc=readFileSync(new URL('../docs/06-mcp-specification.md',import.meta.url),'utf8');
-for(const name of names) assert.ok(doc.includes(name),name+' missing from docs');
-for(const f of ['README.md','docs/15-technical-validation.md','spec/README.md','public/index.html','vercel.json']) assert.ok(existsSync(new URL('../'+f,import.meta.url)),f);
-const cfg=JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url),'utf8'));
-assert.equal(cfg.outputDirectory,'public');
-console.log('DESIGN CHECK PASS: '+names.size+' unique tools, root schemas, auth declarations, write idempotency, documentation links, public output boundary. No live service asserted.');
+assert.equal(names.size, 33);
+const doc = read('docs/06-mcp-specification.md'); for (const n of names) assert.ok(doc.includes(n), `${n} missing from docs/06`);
+// Every relative link in the documents leads somewhere.
+const docs = ['README.md', 'INFRA_REQUESTS.md', 'spec/README.md', 'evidence/README.md', ...readdirSync(new URL('../docs', import.meta.url)).map((f) => `docs/${f}`)]; let links = 0;
+for (const f of docs) for (const [, to] of read(f).matchAll(/\]\((?!https?:|#)([^)#]+)/g)) { links++; assert.ok(has(f.includes('/') ? `${f.split('/')[0]}/${to}` : to), `${f} → ${to}`); }
+// What gets published is an allow-list, and secrets stay out of Git.
+assert.equal(JSON.parse(read('vercel.json')).buildCommand, 'npm run build:vercel'); assert.match(read('.gitignore'), /^\.env\.\*$/m); assert.match(read('.env.example'), /^AI_ENABLED=false$/m);
+for (const line of read('.env.example').split('\n')) if (/^(DATABASE_URL|DATABASE_URL_UNPOOLED|SESSION_SECRET|AI_API_KEY|CRON_SECRET|OIDC_CLIENT_SECRET)=/.test(line)) assert.match(line, /=$/, line.split('=')[0]);
+console.log(`CHECK PASS: ${names.size} tools, documentation coverage, ${links} links, publishing allow-list, empty secrets in the template.`);

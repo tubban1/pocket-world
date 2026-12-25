@@ -1,4 +1,6 @@
-﻿# Pocket World 接口契约
-mcp-tools.json v0.2.0-draft，29个独立工具；各 inputSchema/outputSchema 自包含，便于注册或契约校验。它是设计清单，不是现有服务的 tools/list。实际 SDK 需按宿主支持映射 securitySchemes、UI metadata，并确认 outputSchema 及错误封装；fields guest_access_token / claim_code 仅在已证实的私有通道可用，禁止普通模型转交。
-游戏规则见 ../docs/02-game-design.md，身份见08，工具见06，验收见13。首版注册时每个已实现 tool 单独声明；未实现不注册假成功工具。
-设计检查（无需安装依赖）：node scripts/check-design.mjs 。仅验证 JSON 结构、命名、权限声明、基本字段和文档覆盖，不替代 JSON Schema validator、SDK运行或实际Agent测试。
+# Pocket World 接口契约
+`mcp-tools.json` v0.3.0，33 个独立工具，已实现。服务端注册工具、校验输入输出、网页接口 `/api/tools/:name` 都直接读取这份文件，所以它就是现行契约。
+
+改动方式：编辑这份 JSON（`scripts/evolve-contract.mjs` 记录了从 v0.2 到 v0.3 的改动），再运行 `npm run check` 与 `npm test`。
+`guest_access_token`、`claim_code` 不会出现在任何工具的输出 schema 中；`claim_character` 的 `claim_code` 只由本站界面填写。
+规则见 ../docs/02-game-design.md，身份见 08，工具说明见 06，验收见 13。
