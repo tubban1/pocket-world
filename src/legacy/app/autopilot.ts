@@ -127,7 +127,8 @@ export async function townOpportunity(tx: Tx, world: string): Promise<TemplateId
   const at = hosts.filter((h) => h.location_id === TEMPLATE[template].location).sort((a, b) => Number(npcByRole(b.npc_role!).home === b.location_id) - Number(npcByRole(a.npc_role!).home === a.location_id));
   const c = (await lockChars(tx.q, [at[0].id])).get(at[0].id)!;
   await settle(tx, c);
-  if (c.travel || c.location_id !== TEMPLATE[template].location) return null;
+  // Chosen before the lock: by now they may have walked off, or sat down in somebody else's story.
+  if (c.travel || c.location_id !== TEMPLATE[template].location || (await act.seated(tx, c.id))) return null;
   await act.startEvent(tx, c, template);
   return template;
 }

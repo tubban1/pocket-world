@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { REPEATS } from './repeats.ts';
-import { chat } from '../../src/legacy/app/acts.ts';
-import { Tx } from '../../src/legacy/app/store.ts';
+import { chat, startEvent } from '../../src/legacy/app/acts.ts';
+import { townOpportunity } from '../../src/legacy/app/autopilot.ts';
+import { TEMPLATE } from '../../src/legacy/domain/events.ts';
+import { opportunity } from '../../src/legacy/domain/mind.ts';
+import { RULES } from '../../src/legacy/domain/rules.ts';
+import { TEMPLATES } from '../../src/legacy/domain/types.ts';
+import { Tx, lockChars } from '../../src/legacy/app/store.ts';
 import { refused, town, type Town } from './harness.ts';
 
 let t: Town;
@@ -114,6 +119,22 @@ describe('a day in town', () => {
   });
 });
 describe('a town that lives by itself', () => {
+  it('a neighbour who sits down in a story while the town is choosing them is left alone', async () => {
+    const w = await town();
+    try {
+      const p = await w.join(); await w.hush(); const [{ world_id: world }] = await w.db.q('SELECT world_id FROM pw.characters WHERE id=$1', [p.id]);
+      while (!opportunity([...TEMPLATES], world, Math.floor(w.clock.at / RULES.opportunityMs))) w.clock.at += RULES.opportunityMs;
+      const npcs = (await w.db.q("SELECT c.id FROM pw.characters c WHERE c.world_id=$1 AND c.kind='NPC' ORDER BY c.id", [world])).map((r: any) => r.id);
+      // Hold every neighbour until the town has picked one and is waiting for them; meanwhile everyone who could host sits down.
+      const held = await w.db.tx(async (q) => {
+        const tx = new Tx(q, w.clock.at), all = await lockChars(q, npcs), choosing = w.db.tx((q2) => townOpportunity(new Tx(q2, w.clock.at), world)).then((r) => ({ r }), (e) => ({ e: e.reason ?? e.message }));
+        for (let k = 0; ; k++) { const [x] = await w.db.q("SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE '%characters%' AND query LIKE $1", [`%${w.schema}%`]); if (x.n) break; if (k > 200) throw new Error('the town never chose anyone'); await new Promise((r) => setTimeout(r, 20)); }
+        let sat = 0; for (const c of all.values()) { const at = TEMPLATES.find((x) => TEMPLATE[x].location === c.location_id); if (at && !c.travel) { await startEvent(tx, c, at); sat++; } }
+        expect(sat).toBeGreaterThan(0); return { choosing };
+      });
+      expect(await held.choosing).toEqual({ r: null });
+    } finally { await w.close(); }
+  });
   it('A07 with nobody connected, an autopilot and its neighbours keep moving, meeting and telling stories', async () => {
     const w = await town();
     try {

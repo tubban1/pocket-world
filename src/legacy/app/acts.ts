@@ -175,7 +175,7 @@ export async function lockEvent(tx: Tx, id: string, viewer: string | null): Prom
   return need(e);
 }
 const alive = (tx: Tx, e: EventRow) => { if (terminal(e.state) || ms(e.deadline) <= tx.now) fail('story_over', {}, e.version); };
-const seated = async (tx: Tx, id: string) => (await tx.q("SELECT event_id FROM pw.participants WHERE character_id=$1 AND status='ACTIVE'", [id]))[0]?.event_id as string | undefined;
+export const seated = async (tx: Tx, id: string) => (await tx.q("SELECT event_id FROM pw.participants WHERE character_id=$1 AND status='ACTIVE'", [id]))[0]?.event_id as string | undefined;
 
 async function sit(tx: Tx, c: CharRow, event_id: string, slot_id: string, share_name: boolean) {
   await tx.q(`INSERT INTO pw.participants (event_id, character_id, slot_id, share_name, joined_at) VALUES ($1,$2,$3,$4,$5)
