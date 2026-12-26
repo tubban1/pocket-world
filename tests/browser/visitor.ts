@@ -21,7 +21,7 @@ export const on = async (p: Page) => { await p.locator('.birth .row button.stron
 export const tool = (p: Page, n: 'others' | 'agent' | 'planet') => p.locator(`.tool:nth-child(${{ others: 1, agent: 2, planet: 3 }[n]})`).click();
 /** Run code in the page through the debugger, so the page keeps its real Content-Security-Policy. */
 export const look = async <T>(p: Page, code: string): Promise<T> => { const c = await p.context().newCDPSession(p); try { const r = await c.send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value as T; } finally { await c.detach().catch(() => {}); } };
-export const shot = async (p: Page, name: string, settle = 300) => { await p.waitForTimeout(settle); await p.screenshot({ path: `evidence/screenshots/${name}.jpg`, type: 'jpeg', quality: 86 }); };
+export const shot = async (p: Page, name: string, settle = 300) => { await p.waitForTimeout(settle); await p.screenshot({ path: `evidence/screenshots/${name}.jpg`, type: 'jpeg', quality: 86, mask: [p.locator('.copy code', { hasText: /pw[a-z]_/ })], maskColor: '#3b3358' }); }; // never photograph a key
 /** The same person asking the server directly, for setting a scene or checking what is really stored. */
 export async function api(p: Page, name: string, input: Record<string, unknown> = {}): Promise<any> { const r = await p.context().request.post(`${base}/api/tools/${name}`, { data: input, headers: { origin: base, 'x-pocket': '1', 'x-pocket-locale': tongue.get(p.context())! } }); return r.json(); }
 export const me = async (p: Page) => (await (await p.context().request.get(`${base}/api/me`)).json()).data;
