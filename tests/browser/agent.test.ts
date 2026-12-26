@@ -1,0 +1,24 @@
+import { randomUUID } from 'node:crypto';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { describe, expect, it } from 'vitest';
+import { base, on, planet, ready, shot, tool, visitor, wish } from './visitor.ts';
+
+const connect = async (key: string) => { const c = new Client({ name: 'outside-agent', version: '1' }, {}); await c.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${key}` } } } as any)); return { /** Does what the refusal says: when asked to come back in two seconds, it comes back in two seconds. */ call: async (name: string, args: Record<string, unknown>) => { for (let i = 0; ; i++) { const r = (await c.callTool({ name, arguments: args })).structuredContent as any; if (r.error?.reason !== 'settling' || i > 2) return r; await new Promise((ok) => setTimeout(ok, r.error.retry_after_s * 1000 + 200)); } } }; };
+describe('someone else at the controls', () => {
+  it('a person hands their planet to their own agent, watches it work, and takes it back mid-move', async () => {
+    const { page } = await visitor({ lang: 'zh' }); await wish(page, '一只提着灯笼的老狐狸'); await on(page); await tool(page, 'agent'); await page.locator('.sheet .block .row button.strong').first().click(); await expect.poll(async () => (await page.locator('.sheet').innerText()).includes('Authorization')).toBe(true);
+    const key = (await page.locator('.sheet code').allInnerTexts()).map((s) => s.trim()).find((s) => /^pw/.test(s))!; expect(key).toBeTruthy(); await shot(page, '16-agent-key-desktop-zh'); const id = (await planet(page)).planet.world_id;
+    const a = await connect(key), seen = (await a.call('observe_world', { world_id: id })).data.planet; expect(seen.mode).toBe('external'); const made = await a.call('create_life', { world_id: id, idempotency_key: randomUUID(), expected_version: seen.world_version, control_epoch: seen.control_epoch, resource_ids: seen.resources.slice(0, 2).map((u: any) => u.resource_id), concept: 'a heron folded from moonlit paper', traits: [] });
+    // One essence is left after the first birth, so the agent has to gather before it can create.
+    if (made.status !== 'ok') { let v = seen; for (let i = 0; i < 2; i++) { const r = await a.call('discover_resources', { world_id: id, idempotency_key: randomUUID(), expected_version: v.world_version, control_epoch: v.control_epoch, region_id: v.regions[i].region_id }); expect(r.status, JSON.stringify(r.error)).toBe('ok'); v = (await a.call('observe_world', { world_id: id })).data.planet; } const r = await a.call('create_life', { world_id: id, idempotency_key: randomUUID(), expected_version: v.world_version, control_epoch: v.control_epoch, resource_ids: v.resources.slice(0, 2).map((u: any) => u.resource_id), concept: 'a heron folded from moonlit paper', traits: [] }); expect(r.status, JSON.stringify(r.error)).toBe('ok'); }
+    await page.keyboard.press('Escape'); await expect.poll(() => page.locator('.dock.run').innerText()).toContain('Agent'); const star = (await planet(page)).planet.entities.at(-1).name;
+    // The page learns of it by itself.
+    await expect.poll(async () => { await tool(page, 'planet'); const t = await page.locator('.folk').innerText(); await page.keyboard.press('Escape'); return t; }, { timeout: 30_000, interval: 1500 }).toContain(star); await shot(page, '17-agent-at-work-desktop-zh', 600);
+    const before = (await a.call('observe_world', { world_id: id })).data.planet; await page.locator('.dock.run button').click(); await page.locator('.dock:not(.run)').waitFor();
+    const late = await a.call('discover_resources', { world_id: id, idempotency_key: randomUUID(), expected_version: before.world_version, control_epoch: before.control_epoch, region_id: before.regions[0].region_id }); expect(late.status).toBe('error'); expect((await planet(page)).planet).toMatchObject({ mode: 'manual', world_version: expect.any(Number) }); expect((await planet(page)).planet.resources).toHaveLength(before.resources.length);
+  });
+  it('free rules look after a planet while nobody does anything, and the page shows it happening', async () => {
+    const { page } = await visitor({ w: 390 }); await wish(page, 'a coral city that hums'); await on(page); await tool(page, 'agent'); await page.locator('.mode').nth(1).click(); await expect.poll(async () => (await planet(page)).planet.mode).toBe('rule'); await page.keyboard.press('Escape'); await page.locator('.dock.run').waitFor(); const v0 = (await planet(page)).planet;
+    await expect.poll(async () => (await planet(page)).planet.world_version, { timeout: 100_000, interval: 3000 }).toBeGreaterThan(v0.world_version); await shot(page, '18-free-rules-phone-en'); await page.locator('.dock.run button').click(); await expect.poll(async () => (await planet(page)).planet.mode).toBe('manual');
+  });
+});
